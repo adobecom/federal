@@ -37,6 +37,13 @@ matches the authored navigation. The CTA group (including its internal gaps)
 is measured as a whole; when the toolbar no longer fits, the pinned controls
 are hidden and their original menu entries remain available.
 
+Small promo card CTAs (including M@S/OST CTAs) use a solid white fill by
+default. Append `#_button-transparent` to the CTA's URL to use the
+transparent, outlined fill instead, for example
+`https://www.adobe.com/products#_button-transparent`. Use it when the white
+button doesn't stand out against a light background image. The suffix
+composes with `#_blank` and `#_hide-when-registered`.
+
 Open C2 navigation menus close when the page scrolls, including when already
 past the header's scroll threshold. Scrolling inside a dropdown or compact
 navigation drawer does not dismiss it.

@@ -1,6 +1,6 @@
 import { IrrecoverableError, RecoverableError } from "../../../Error/Error";
 import { parseSecondaryCTA, SecondaryCTA } from "../../CTA/Parse";
-import { isMerchLink, isMasLink } from "../../../Utils/Utils";
+import { isMerchLink, isMasLink, getPromoCtaFillAttrs } from "../../../Utils/Utils";
 
 export type PromoCardSmall = {
   type: "PromoCardSmall";
@@ -13,6 +13,7 @@ export type PromoCardSmallData = {
   body: string;
   cta: SecondaryCTA | null;
   ctaHtml: string | null;
+  ctaTransparent: boolean;
   bgImageAlt: string;
   bgImageSrc: string;
   bgImageFieldHtml: string | null;
@@ -111,7 +112,13 @@ export const parsePromoCardSmall = (
     && isCommerceHref(ctaAnchor.getAttribute('href') ?? '')
     ? ctaAnchor.closest('strong, em')
     : null;
-  const ctaHtml = ctaWrapper?.outerHTML.trim() ?? null;
+  // Strip the suffix from a copy so Milo gets a clean M@S/OST href.
+  const ctaWrapperCopy = ctaWrapper?.cloneNode(true) as Element | undefined;
+  const merchCtaAnchor = ctaWrapperCopy?.querySelector('a[href]') ?? null;
+  const merchFill = getPromoCtaFillAttrs(merchCtaAnchor?.getAttribute('href') ?? '');
+  if (merchCtaAnchor !== null && merchFill.transparent)
+    merchCtaAnchor.setAttribute('href', merchFill.href);
+  const ctaHtml = ctaWrapperCopy?.outerHTML.trim() ?? null;
 
   const [cta, ctaErrors] = ctaHtml !== null
     ? [null, []] as Parsed<SecondaryCTA | null, RecoverableError>
@@ -124,7 +131,11 @@ export const parsePromoCardSmall = (
       }
     })();
   ctaErrors.forEach(e => errors.add(e));
+  let ctaTransparent = merchFill.transparent;
   if (cta) {
+    const fill = getPromoCtaFillAttrs(cta.href);
+    cta.href = fill.href;
+    ctaTransparent = fill.transparent;
     cta.daaLl = `${title} - ${cta.daaLl}`;
   }
 
@@ -137,6 +148,7 @@ export const parsePromoCardSmall = (
         body,
         cta,
         ctaHtml,
+        ctaTransparent,
         bgImageAlt,
         bgImageSrc,
         bgImageFieldHtml: bgImageFieldLink?.outerHTML ?? null,
