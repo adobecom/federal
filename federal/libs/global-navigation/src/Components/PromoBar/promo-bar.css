@@ -50,13 +50,13 @@ body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper.feds-promo-bar--
    ========================================= */
 
 @media (width >= 1024px) {
+  /* Once scrolled, keep the promo visible and paint it above page content.
+     z-index is applied only from this point: it creates a stacking context,
+     which at the top of the page would lift the ::after band above the first
+     section and show it through the transparent nav. It equals the header's
+     z-index so the header, later in the DOM, still paints over the promo. */
   body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper.feds-promo-bar--reveal:has(> .feds-promo-bar--minimized) {
     visibility: visible;
-  }
-
-  /* Paint above page content. Equal to the header's z-index so the header,
-     later in the DOM, still paints over the promo's ::after band. */
-  .feds-promo-aside-wrapper:has(> .feds-promo-bar--minimized) {
     z-index: 10;
   }
 

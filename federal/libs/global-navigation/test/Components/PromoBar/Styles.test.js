@@ -59,6 +59,11 @@ describe('Promo bar sticky styles', () => {
     expect(getComputedStyle(wrapper, '::after').display).to.not.equal('none');
   });
 
+  it('keeps the promo band behind page content at the top of the page', () => {
+    render('minimized', { scrolled: false });
+    expect(getComputedStyle(wrapper).zIndex).to.equal('auto');
+  });
+
   it('still hides maximized promos after scrolling', () => {
     render('maximized', { scrolled: true });
     expect(getComputedStyle(wrapper).visibility).to.equal('hidden');

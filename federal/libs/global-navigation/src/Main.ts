@@ -765,10 +765,14 @@ const initHeaderScrollState = (mountpoint: HTMLElement): void => {
   const promoBarElMinHeight = (): number =>
     promoBarEl === null ? 70 : promoBarEl.getBoundingClientRect().height;
 
-  // A pinned promo never scrolls away, so the header is already in its final
-  // position and uses the no-promo threshold (desktop only).
-  const getScrollThreshold = (): number =>
-    promoBarEl !== null && !hasStickyPromo() ? promoBarElMinHeight() : 20;
+  // A pinned promo never scrolls away (desktop only): the header is already in
+  // its final position and content passes under the promo as soon as the page
+  // moves, so the scrolled state, which lifts the promo above content, starts
+  // immediately.
+  const getScrollThreshold = (): number => {
+    if (hasStickyPromo()) return 0;
+    return promoBarEl !== null ? promoBarElMinHeight() : 20;
+  };
 
   let scrolledPast = window.scrollY > getScrollThreshold();
   let scrollRafId: number | null = null;
