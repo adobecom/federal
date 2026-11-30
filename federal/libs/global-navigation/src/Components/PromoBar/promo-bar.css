@@ -40,31 +40,35 @@ body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper.feds-promo-bar--
 }
 
 /* =========================================
-   Sticky minimized promo
-   The minimized bar stays pinned above the nav instead of being hidden on
-   scroll. The wrapper is already `position: fixed` and its height is
-   reserved by body padding-top, so page layout is unchanged; the header
-   sticks below it instead of at the viewport top.
+   Sticky minimized promo (desktop only)
+   On desktop the minimized bar stays pinned above the nav instead of being
+   hidden on scroll. The wrapper is already `position: fixed` and its height
+   is reserved by body padding-top, so page layout is unchanged; the header
+   sticks below it instead of at the viewport top. Below 1024px the promo
+   keeps scrolling away, since it wraps to several lines there.
+   Keep in sync with hasStickyPromo() in PostRendering/StickyPromo.ts.
    ========================================= */
 
-body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper.feds-promo-bar--reveal:has(> .feds-promo-bar--minimized) {
-  visibility: visible;
-}
+@media (width >= 1024px) {
+  body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper.feds-promo-bar--reveal:has(> .feds-promo-bar--minimized) {
+    visibility: visible;
+  }
 
-/* Paint above page content. Equal to the header's z-index so the header,
-   later in the DOM, still paints over the promo's ::after band. */
-.feds-promo-aside-wrapper:has(> .feds-promo-bar--minimized) {
-  z-index: 10;
-}
+  /* Paint above page content. Equal to the header's z-index so the header,
+     later in the DOM, still paints over the promo's ::after band. */
+  .feds-promo-aside-wrapper:has(> .feds-promo-bar--minimized) {
+    z-index: 10;
+  }
 
-/* The band only backs the nav while the page is at the top; once scrolled
-   it would cover the content around the floating nav. */
-body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper:has(> .feds-promo-bar--minimized)::after {
-  display: none;
-}
+  /* The band only backs the nav while the page is at the top; once scrolled
+     it would cover the content around the floating nav. */
+  body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper:has(> .feds-promo-bar--minimized)::after {
+    display: none;
+  }
 
-body:has(.feds-promo-aside-wrapper > .feds-promo-bar--minimized) header.global-navigation {
-  top: var(--feds-promo-bar-height, 0px);
+  body:has(.feds-promo-aside-wrapper > .feds-promo-bar--minimized) header.global-navigation {
+    top: var(--feds-promo-bar-height, 0px);
+  }
 }
 
 .feds-promo-bar {

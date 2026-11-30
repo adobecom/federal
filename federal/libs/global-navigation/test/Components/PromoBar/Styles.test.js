@@ -1,4 +1,5 @@
 import { expect } from '@esm-bundle/chai';
+import { setViewport } from '@web/test-runner-commands';
 
 describe('Promo bar sticky styles', () => {
   let stylesheet;
@@ -27,6 +28,8 @@ describe('Promo bar sticky styles', () => {
     baseStyles.remove();
     document.documentElement.style.removeProperty('--feds-promo-bar-height');
   });
+
+  beforeEach(() => setViewport({ width: 1280, height: 800 }));
 
   afterEach(() => {
     wrapper?.remove();
@@ -59,6 +62,15 @@ describe('Promo bar sticky styles', () => {
   it('still hides maximized promos after scrolling', () => {
     render('maximized', { scrolled: true });
     expect(getComputedStyle(wrapper).visibility).to.equal('hidden');
+    expect(getComputedStyle(header).top).to.equal('0px');
+  });
+
+  it('lets a minimized promo scroll away below the desktop breakpoint', async () => {
+    await setViewport({ width: 390, height: 800 });
+    render('minimized', { scrolled: true });
+    const styles = getComputedStyle(wrapper);
+    expect(styles.visibility).to.equal('hidden');
+    expect(styles.zIndex).to.equal('auto');
     expect(getComputedStyle(header).top).to.equal('0px');
   });
 });

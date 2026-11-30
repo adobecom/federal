@@ -766,7 +766,7 @@ const initHeaderScrollState = (mountpoint: HTMLElement): void => {
     promoBarEl === null ? 70 : promoBarEl.getBoundingClientRect().height;
 
   // A pinned promo never scrolls away, so the header is already in its final
-  // position and uses the no-promo threshold.
+  // position and uses the no-promo threshold (desktop only).
   const getScrollThreshold = (): number =>
     promoBarEl !== null && !hasStickyPromo() ? promoBarElMinHeight() : 20;
 
@@ -788,6 +788,8 @@ const initHeaderScrollState = (mountpoint: HTMLElement): void => {
   };
 
   window.addEventListener("scroll", onScroll, { passive: true });
+  // The sticky promo threshold differs on either side of the breakpoint.
+  isDesktop.addEventListener("change", onScroll);
 
   menuWrapper?.addEventListener("toggle", () =>
     updateHeaderState(scrolledPast, true)
