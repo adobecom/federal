@@ -15,6 +15,7 @@ import { initModalLinks, ModalLinkDecorator } from "./PostRendering/ModalLinks";
 import { initCompactOverflow } from "./PostRendering/CompactOverflow";
 import { initActiveLink, isCurrentPageHref } from "./PostRendering/ActiveLink";
 import { initScrollDismiss } from "./PostRendering/ScrollDismiss";
+import { getStickyPromoHeight, hasStickyPromo } from "./PostRendering/StickyPromo";
 
 import { loadUnav, preloadAupSdk, reserveUnavWidth } from "./PostRendering/Unav/Unav";
 import { isUnavEnabled } from "./PostRendering/Unav/Unav.config";
@@ -605,9 +606,11 @@ export const postRenderingTasks = async (
         default: return navType satisfies never;
       }
     })();
-    return secondaryRowHeight > 0
+    const navRowsHeight = secondaryRowHeight > 0
       ? navMargin + navHeight + secondaryRowHeight
       : navMargin + navHeight + navMargin;
+    // The pinned minimized promo also covers the top of the viewport.
+    return getStickyPromoHeight() + navRowsHeight;
   };
 
   const fedsWindow = window as unknown as {
@@ -762,8 +765,10 @@ const initHeaderScrollState = (mountpoint: HTMLElement): void => {
   const promoBarElMinHeight = (): number =>
     promoBarEl === null ? 70 : promoBarEl.getBoundingClientRect().height;
 
+  // A pinned promo never scrolls away, so the header is already in its final
+  // position and uses the no-promo threshold.
   const getScrollThreshold = (): number =>
-    promoBarEl !== null ? promoBarElMinHeight() : 20;
+    promoBarEl !== null && !hasStickyPromo() ? promoBarElMinHeight() : 20;
 
   let scrolledPast = window.scrollY > getScrollThreshold();
   let scrollRafId: number | null = null;

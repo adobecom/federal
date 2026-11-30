@@ -10,7 +10,8 @@ missing or out of date. Use Node 22 and run `npm ci` to update them.
 
 After navigation initialization, `window.feds.nav.getGnavHeight()` returns the
 current navigation height, including visible breadcrumbs or the compact local
-navigation row. Call it when measuring rather than caching the result.
+navigation row, plus the pinned minimized promo bar when one is shown. Call it
+when measuring rather than caching the result.
 Federal temporarily exposes this method directly; the host can own the
 assignment later.
 
@@ -49,6 +50,14 @@ content has resolved, with no other delay. It appears complete at its final
 height, so raw authored links never flash and the page shifts only once. After
 5 seconds it is shown anyway, and any commerce links still unresolved are
 removed. Maximized variants keep their 1-second delayed reveal.
+
+The minimized promo bar stays pinned at the top of the viewport while the page
+scrolls, with the navigation sticking directly below it; maximized variants
+still scroll away. Page layout is unchanged because the promo height is already
+reserved with body `padding-top`, but hosts that pin content or offset anchors
+below the navigation must include the promo height (for example via
+`getGnavHeight()`). While a menu is open the promo is hidden and the
+navigation moves to the top of the viewport.
 
 Hosts can pass `shouldBlockLink(element)` to `main` to omit navigation links,
 such as Milo's KR free-trial restriction. Matching C1, top-level dropdowns

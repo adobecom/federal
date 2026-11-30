@@ -39,6 +39,34 @@ body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper.feds-promo-bar--
   visibility: hidden;
 }
 
+/* =========================================
+   Sticky minimized promo
+   The minimized bar stays pinned above the nav instead of being hidden on
+   scroll. The wrapper is already `position: fixed` and its height is
+   reserved by body padding-top, so page layout is unchanged; the header
+   sticks below it instead of at the viewport top.
+   ========================================= */
+
+body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper.feds-promo-bar--reveal:has(> .feds-promo-bar--minimized) {
+  visibility: visible;
+}
+
+/* Paint above page content. Equal to the header's z-index so the header,
+   later in the DOM, still paints over the promo's ::after band. */
+.feds-promo-aside-wrapper:has(> .feds-promo-bar--minimized) {
+  z-index: 10;
+}
+
+/* The band only backs the nav while the page is at the top; once scrolled
+   it would cover the content around the floating nav. */
+body:has(header.feds-header-scrolled) .feds-promo-aside-wrapper:has(> .feds-promo-bar--minimized)::after {
+  display: none;
+}
+
+body:has(.feds-promo-aside-wrapper > .feds-promo-bar--minimized) header.global-navigation {
+  top: var(--feds-promo-bar-height, 0px);
+}
+
 .feds-promo-bar {
   position: relative;
   width: 100%;
