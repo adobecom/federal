@@ -11,6 +11,7 @@ const renderCard = ({
   body,
   cta,
   ctaHtml,
+  ctaTransparent,
   bgImageAlt,
   bgImageSrc,
   bgImageFieldHtml,
@@ -39,7 +40,7 @@ const renderCard = ({
         </h2>
         ${body ? `<p class="promo-card-small__body">${body}</p>` : ""}
       </div>
-      ${renderCta({ cta, ctaHtml, title })}
+      ${renderCta({ cta, ctaHtml, ctaTransparent, title })}
     </div>
   </article>
 `.trim();
@@ -48,13 +49,15 @@ const renderCard = ({
 const renderCta = ({
   cta,
   ctaHtml,
+  ctaTransparent,
   title,
-}: Pick<PromoCardSmallData, "cta" | "ctaHtml" | "title">): HTML => {
+}: Pick<PromoCardSmallData, "cta" | "ctaHtml" | "ctaTransparent" | "title">): HTML => {
+  const fillClass = ctaTransparent ? " promo-card-small__cta--transparent" : "";
   if (ctaHtml !== null) {
-    return `<div class="promo-card-small__cta promo-card-small__cta--merch">${ctaHtml}</div>`;
+    return `<div class="promo-card-small__cta promo-card-small__cta--merch${fillClass}">${ctaHtml}</div>`;
   }
   if (cta === null) return "";
-  return `<div class="promo-card-small__cta">
+  return `<div class="promo-card-small__cta${fillClass}">
              ${secondaryCTA({ ...cta, ariaAttrs: { 'aria-describedby': `title-${sanitize(title)}` } })}
            </div>`;
 };
