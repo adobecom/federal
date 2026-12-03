@@ -398,6 +398,17 @@ export const getCtaFillAttrs = (
 export const isTelephoneLink = (href: string): boolean =>
   typeof href === 'string' && href.trim().toLowerCase().startsWith('tel:');
 
+// Promo card CTAs ending in `#_button-transparent` get the transparent fill.
+export const TRANSPARENT_FILL_SUFFIX = '#_button-transparent';
+
+export const getPromoCtaFillAttrs = (
+  href: string,
+): { href: string; transparent: boolean } => {
+  if (href.includes(TRANSPARENT_FILL_SUFFIX))
+    return { href: href.replace(TRANSPARENT_FILL_SUFFIX, ''), transparent: true };
+  return { href, transparent: false };
+};
+
 /**
  * Lingo locale config — federal-specific locale data derived from the milo
  * lingo region that may override the milo config locale for downstream

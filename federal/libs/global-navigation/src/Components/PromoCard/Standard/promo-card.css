@@ -94,8 +94,9 @@
   margin-top: var(--s2a-spacing-lg);
 }
 
+/* Default: white fill */
 .global-navigation .feds-gnav-cards .promo-card__cta .feds-secondary-cta {
-  border: none;
+  border: var(--s2a-border-width-md, 2px) solid var(--s2a-color-gray-25);
   background: var(--s2a-color-gray-25);
   color: var(--s2a-color-gray-1000);
   padding: 11px var(--s2a-spacing-lg) var(--s2a-spacing-sm);
@@ -103,13 +104,31 @@
   font-size: var(--s2a-typography-font-size-label);
   line-height: var(--s2a-typography-line-height-label);
   letter-spacing: var(--s2a-typography-letter-spacing-label);
-  transition: background-color 0.3s ease, color 0.3s ease;
+  transition: background-color 0.3s ease, color 0.3s ease, border-color 0.3s ease;
 }
 
-.global-navigation .feds-gnav-cards .promo-card__cta .feds-secondary-cta:hover,
-.global-navigation .feds-gnav-cards .promo-card__cta .feds-secondary-cta:focus {
+.global-navigation .feds-gnav-cards .promo-card__cta .feds-secondary-cta:is(:hover, :focus-visible, :active) {
+  border-color: var(--s2a-color-gray-1000);
   background: var(--s2a-color-gray-1000);
   color: var(--s2a-color-gray-25);
+}
+
+.global-navigation .feds-gnav-cards .promo-card__cta .feds-secondary-cta:focus-visible {
+  outline: 2px solid var(--s2a-color-focus-ring-default, #3b63fb);
+  outline-offset: 2px;
+}
+
+/* `#_button-transparent`: transparent fill */
+.global-navigation .feds-gnav-cards .promo-card__cta--transparent .feds-secondary-cta {
+  border: var(--s2a-border-width-md, 2px) solid var(--s2a-color-button-border-primary-outlined-on-dark, white);
+  background: transparent;
+  color: var(--s2a-color-button-border-primary-outlined-on-dark, var(--s2a-color-gray-25));
+}
+
+.global-navigation .feds-gnav-cards .promo-card__cta--transparent .feds-secondary-cta:is(:hover, :focus-visible, :active) {
+  border-color: var(--s2a-color-button-border-primary-outlined-on-dark, white);
+  background: rgba(255, 255, 255, 0.15);
+  color: var(--s2a-color-button-border-primary-outlined-on-dark, var(--s2a-color-gray-25));
 }
 
 /* =========================================
