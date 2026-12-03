@@ -46,6 +46,8 @@ export type Input = {
   mepMartech?: string;
   isLocalNav: boolean;
   mountpoint: HTMLElement;
+  // Navigation DOM is mounted; post-render initialization may still be pending.
+  onRendered?: () => void;
   unavEnabled: boolean;
   // Host IMS readiness; only UNAV waits, not the navigation shell.
   imsReady?: Promise<void>;
@@ -288,6 +290,7 @@ export const main = async (
   }
 
   await renderGnav(gnavData)(mountpoint);
+  input.onRendered?.();
 
   if (gnavData.brandConciergeEnabled && brandConciergeBlock !== null) {
     try {
