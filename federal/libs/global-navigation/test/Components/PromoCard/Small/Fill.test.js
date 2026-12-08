@@ -82,3 +82,52 @@ describe('PromoCardSmall — CTA fill', () => {
     expect(wrapper.querySelector('a').getAttribute('href')).to.equal(MAS('ctas'));
   });
 });
+
+describe('PromoCardSmall — disabled white CTA styles', () => {
+  let stylesheet;
+  let container;
+
+  before(async () => {
+    stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = new URL('../../../../src/styles/styles.css', import.meta.url).href;
+    await new Promise((resolve, reject) => {
+      stylesheet.onload = resolve;
+      stylesheet.onerror = reject;
+      document.head.append(stylesheet);
+    });
+  });
+
+  after(() => stylesheet.remove());
+  afterEach(() => container?.remove());
+
+  for (const merch of [false, true]) {
+    it(`dims only the disabled white ${merch ? 'M@S' : 'standard'} CTA`, () => {
+      container = document.createElement('div');
+      container.className = 'global-navigation';
+      const wrapper = `promo-card-small__cta${merch ? ' promo-card-small__cta--merch' : ''}`;
+      const anchor = `<a class="${merch ? 'con-button' : 'feds-secondary-cta'}" href="#buy">Buy now</a>`;
+      container.innerHTML = `<div class="feds-gnav-cards">
+        <div class="${wrapper}">${anchor}</div>
+        <div class="${wrapper} promo-card-small__cta--transparent">${anchor}</div>
+      </div>`;
+      document.body.append(container);
+      const [white, transparent] = container.querySelectorAll('a');
+      for (const attribute of ['aria-disabled', 'disabled']) {
+        white.setAttribute(attribute, 'true');
+        transparent.setAttribute(attribute, 'true');
+        const style = getComputedStyle(white);
+        expect(style.opacity).to.equal('0.48');
+        expect(style.backgroundColor).to.equal('rgb(255, 255, 255)');
+        expect(style.color).to.equal('rgb(0, 0, 0)');
+        expect(style.borderTopColor).to.equal('rgb(255, 255, 255)');
+        expect(style.borderTopWidth).to.equal('2px');
+        expect(getComputedStyle(transparent).opacity).to.equal('1');
+        expect(getComputedStyle(transparent).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
+        white.removeAttribute(attribute);
+        transparent.removeAttribute(attribute);
+        expect(getComputedStyle(white).opacity).to.equal('1');
+      }
+    });
+  }
+});

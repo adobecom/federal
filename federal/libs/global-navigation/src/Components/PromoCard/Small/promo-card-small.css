@@ -131,10 +131,17 @@
   color: var(--s2a-color-gray-1000);
 }
 
-.global-navigation .feds-gnav-cards :is(.promo-card-small__cta .feds-secondary-cta, .promo-card-small__cta--merch a):is(:hover, :focus-visible, :active) {
-  border-color: var(--s2a-color-gray-1000);
-  background: var(--s2a-color-gray-1000);
-  color: var(--s2a-color-gray-25);
+.global-navigation .feds-gnav-cards :is(.promo-card-small__cta .feds-secondary-cta, .promo-card-small__cta--merch a):hover {
+  background: var(--s2a-color-gray-50);
+}
+
+.global-navigation .feds-gnav-cards :is(.promo-card-small__cta .feds-secondary-cta, .promo-card-small__cta--merch a):active {
+  background: var(--s2a-color-gray-100);
+}
+
+.global-navigation .feds-gnav-cards .promo-card-small__cta:not(.promo-card-small__cta--transparent) a:is([disabled], [aria-disabled="true"]) {
+  background: var(--s2a-color-gray-25);
+  opacity: var(--s2a-opacity-disabled);
 }
 
 .global-navigation .feds-gnav-cards :is(.promo-card-small__cta .feds-secondary-cta, .promo-card-small__cta--merch a):focus-visible {
