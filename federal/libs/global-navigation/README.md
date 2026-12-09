@@ -46,6 +46,16 @@ open menus, the mobile drawer and localnav, and it applies to the pinned
 toolbar copy. The suffix is set per navigation source; there is no page-level
 metadata override.
 
+Small promo card CTAs (including M@S/OST CTAs) use a solid white fill by
+default. Append `#_button-transparent` to the CTA's URL to use the
+transparent, outlined fill instead, for example
+`https://www.adobe.com/products#_button-transparent`. Use it when the white
+button doesn't stand out against a light background image. The suffix
+composes with `#_blank` and `#_hide-when-registered`.
+White CTAs follow the knockout button colors: near-white on hover, light gray
+when pressed, and white on keyboard focus with a blue focus ring. The border
+stays white and the text stays black. Disabled white CTAs use 48% opacity.
+
 Open C2 navigation menus close when the page scrolls, including when already
 past the header's scroll threshold. Scrolling inside a dropdown or compact
 navigation drawer does not dismiss it.
