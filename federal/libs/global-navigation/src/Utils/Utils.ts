@@ -383,6 +383,17 @@ export const getRegistrationGateAttrs = (
   return { href, hideWhenRegistered: false };
 };
 
+// Promo card CTAs ending in `#_button-transparent` get the transparent fill.
+export const TRANSPARENT_FILL_SUFFIX = '#_button-transparent';
+
+export const getPromoCtaFillAttrs = (
+  href: string,
+): { href: string; transparent: boolean } => {
+  if (href.includes(TRANSPARENT_FILL_SUFFIX))
+    return { href: href.replace(TRANSPARENT_FILL_SUFFIX, ''), transparent: true };
+  return { href, transparent: false };
+};
+
 // Primary CTA links ending in `#_button-blue` get the Adobe blue fill.
 export const BLUE_FILL_SUFFIX = '#_button-blue';
 
