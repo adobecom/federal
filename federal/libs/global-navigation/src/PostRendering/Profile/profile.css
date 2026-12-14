@@ -19,7 +19,7 @@
   position: relative;
   display: flex;
   align-items: center;
-  padding-right: var(--s2a-spacing-sm);
+  padding-inline-end: var(--s2a-spacing-sm);
 }
 
 /* Profile button / avatar */

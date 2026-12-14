@@ -22,11 +22,20 @@ const makeNav = () => {
 
 describe('Profile loader', () => {
   let nav;
+  let stylesheet;
   let originalIMS;
   let originalAdobeId;
   let originalFetch;
 
-  before(() => {
+  before(async () => {
+    stylesheet = document.createElement('link');
+    stylesheet.rel = 'stylesheet';
+    stylesheet.href = new URL('../../src/PostRendering/Profile/profile.css', import.meta.url).href;
+    await new Promise((resolve, reject) => {
+      stylesheet.onload = resolve;
+      stylesheet.onerror = reject;
+      document.head.append(stylesheet);
+    });
     try {
       setMiloConfig({
         env: { name: 'stage', adobeIO: 'io.example.com' },
@@ -43,6 +52,8 @@ describe('Profile loader', () => {
       ])));
     } catch (e) { /* singleton */ }
   });
+
+  after(() => stylesheet.remove());
 
   beforeEach(() => {
     originalIMS = window.adobeIMS;
@@ -64,6 +75,17 @@ describe('Profile loader', () => {
     const result = await loadProfile(bareNav, null);
     expect(result.message).to.equal('missing ".feds-profile-new" container');
   });
+
+  for (const dir of ['ltr', 'rtl']) {
+    it(`places profile spacing at the inline end in ${dir}`, () => {
+      nav = makeNav();
+      nav.dir = dir;
+      nav.style.setProperty('--s2a-spacing-sm', '8px');
+      const style = getComputedStyle(nav.querySelector('.feds-profile-new'));
+      expect(style.paddingLeft).to.equal(dir === 'rtl' ? '8px' : '0px');
+      expect(style.paddingRight).to.equal(dir === 'ltr' ? '8px' : '0px');
+    });
+  }
 
   describe('signed out', () => {
     beforeEach(() => {
