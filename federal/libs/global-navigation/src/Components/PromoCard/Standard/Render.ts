@@ -12,6 +12,7 @@ const renderCard = ({
   iconSrc,
   title,
   cta,
+  ctaTransparent,
   priceText,
   priceHref,
   isPriceMerchLink,
@@ -51,7 +52,7 @@ const renderCard = ({
         ${
           cta === null
             ? ""
-            : `<div class="promo-card__cta">
+            : `<div class="promo-card__cta${ctaTransparent ? " promo-card__cta--transparent" : ""}">
                  ${secondaryCTA({...cta, ariaAttrs: { 'aria-describedby': ctaDescribedBy }})}
                </div>`
         }

@@ -1,6 +1,6 @@
 import { IrrecoverableError, RecoverableError } from "../../../Error/Error";
 import { parseSecondaryCTA, SecondaryCTA } from "../../CTA/Parse";
-import { isMerchLink, isMasLink } from "../../../Utils/Utils";
+import { isMerchLink, isMasLink, getPromoCtaFillAttrs } from "../../../Utils/Utils";
 import { parseSvgIcon } from "../../SvgIcon/Parse";
 
 export type PromoCard = {
@@ -15,6 +15,7 @@ export type PromoCardData = {
   iconSrc: string;
   title: string;
   cta: SecondaryCTA | null;
+  ctaTransparent: boolean;
   priceText: string;
   priceHref: string;
   isPriceMerchLink: boolean;
@@ -110,7 +111,11 @@ export const parsePromoCard = (
         }
       })();
     ctaErrors.forEach(e => errors.add(e));
+    let ctaTransparent = false;
     if (cta) {
+      const fill = getPromoCtaFillAttrs(cta.href);
+      cta.href = fill.href;
+      ctaTransparent = fill.transparent;
       cta.daaLl = `${title} - ${cta?.daaLl}`;
     }
     return [
@@ -123,6 +128,7 @@ export const parsePromoCard = (
           iconSrc,
           title,
           cta,
+          ctaTransparent,
           priceText,
           priceHref,
           isPriceMerchLink,
