@@ -96,7 +96,7 @@
 
 /* Default: white fill */
 .global-navigation .feds-gnav-cards .promo-card__cta .feds-secondary-cta {
-  border: var(--s2a-border-width-md, 2px) solid var(--s2a-color-gray-25);
+  border: none;
   background: var(--s2a-color-gray-25);
   color: var(--s2a-color-gray-1000);
   padding: 11px var(--s2a-spacing-lg) var(--s2a-spacing-sm);
@@ -108,7 +108,6 @@
 }
 
 .global-navigation .feds-gnav-cards .promo-card__cta .feds-secondary-cta:is(:hover, :focus-visible, :active) {
-  border-color: var(--s2a-color-gray-1000);
   background: var(--s2a-color-gray-1000);
   color: var(--s2a-color-gray-25);
 }

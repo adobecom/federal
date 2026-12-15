@@ -126,7 +126,7 @@
 
 /* Default: white fill */
 .global-navigation .feds-gnav-cards :is(.promo-card-small__cta .feds-secondary-cta, .promo-card-small__cta--merch a) {
-  border: none;
+  border: var(--s2a-border-width-md, 2px) solid var(--s2a-color-gray-25);
   background: var(--s2a-color-gray-25);
   color: var(--s2a-color-gray-1000);
 }
@@ -151,7 +151,7 @@
 
 /* `#_button-transparent`: transparent fill */
 .global-navigation .feds-gnav-cards .promo-card-small__cta--transparent :is(.feds-secondary-cta, a) {
-  border: var(--s2a-border-width-md, 2px) solid var(--s2a-color-button-border-primary-outlined-on-dark, white);
+  border-color: var(--s2a-color-button-border-primary-outlined-on-dark, white);
   background: transparent;
   color: var(--s2a-color-button-border-primary-outlined-on-dark, var(--s2a-color-gray-25));
 }
