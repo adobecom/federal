@@ -7,6 +7,11 @@ export type PromoCardSmall = {
   card: PromoCardSmallData;
 };
 
+// A <source> can't carry alt text, so breakpoint images only need a src.
+export type PromoCardSmallBgImage = {
+  src: string;
+};
+
 export type PromoCardSmallData = {
   title: string;
   titleHtml: string;
@@ -14,8 +19,11 @@ export type PromoCardSmallData = {
   cta: SecondaryCTA | null;
   ctaHtml: string | null;
   ctaTransparent: boolean;
+  // Mobile image; also used at every breakpoint without its own image.
   bgImageAlt: string;
   bgImageSrc: string;
+  bgImageTablet: PromoCardSmallBgImage | null;
+  bgImageDesktop: PromoCardSmallBgImage | null;
   bgImageFieldHtml: string | null;
 };
 
@@ -38,6 +46,8 @@ const ERRORS = {
   MissingBackgroundImage: "Promo card is missing background image",
   MissingBackgroundImageAlt: "Promo card background image is missing alt text",
   MissingBackgroundImageSrc: "Promo card background image is missing src",
+  MissingBackgroundImageTabletSrc: "Promo card background tablet image is missing src",
+  MissingBackgroundImageDesktopSrc: "Promo card background desktop image is missing src",
 };
 
 export const parsePromoCardSmall = (
@@ -55,11 +65,28 @@ export const parsePromoCardSmall = (
   if (bgImageSection === undefined)
     throw new IrrecoverableError(ERRORS.MissingBackgroundImageSection);
 
-  // A section may contain more than one <picture> (e.g. a decorative one
+  // Up to 3 cells give each breakpoint its own image, like the promo bar:
+  // 1 cell = all, 2 = mobile+tablet / desktop, 3 = mobile / tablet / desktop.
+  const bgImageCells = [...bgImageSection.querySelectorAll(':scope > div')].slice(0, 3);
+  const imageCells = bgImageCells.length > 0 ? bgImageCells : [bgImageSection];
+
+  // A cell may contain more than one <picture> (e.g. a decorative one
   // alongside the actual background image); the last is the bg image.
-  const bgPictures = [...bgImageSection.querySelectorAll(':scope picture:not(:scope p picture)')];
-  const bgImageElement: HTMLImageElement | null = bgPictures.at(-1)?.querySelector('img') ?? null;
-  const bgImageFieldLink = bgImageElement === null
+  const pickImage = (cell: Element): HTMLImageElement | null => {
+    const pictures = [...cell.querySelectorAll(':scope picture:not(:scope p picture)')];
+    return pictures.at(-1)?.querySelector('img') ?? null;
+  };
+
+  const [mobileImage = null, secondImage = null, thirdImage = null] =
+    imageCells.map(pickImage);
+  const tabletImage = imageCells.length === 3 ? secondImage : null;
+  const desktopImage = imageCells.length === 3
+    ? thirdImage
+    : imageCells.length === 2 ? secondImage : null;
+
+  const bgImageElement = mobileImage;
+  // M@S background fields are single-image, so only read from one cell.
+  const bgImageFieldLink = bgImageElement === null && imageCells.length === 1
     ? [...bgImageSection.querySelectorAll<HTMLAnchorElement>('a[href]')]
       .find((link) =>
         isMasLink(link.href)
@@ -79,6 +106,25 @@ export const parsePromoCardSmall = (
   const bgImageSrc = bgImageElement?.getAttribute('src') ?? "";
   requireFields(
     bgImageSrc === "" && hasFieldLink, ERRORS.MissingBackgroundImageSrc,
+  );
+
+  // Drop a breakpoint image without a src rather than render a broken
+  // <source>; that breakpoint falls back to the next smaller image.
+  const buildVariant = (
+    img: HTMLImageElement | null,
+    srcError: string,
+  ): PromoCardSmallBgImage | null => {
+    if (img === null) return null;
+    const src = img.getAttribute('src') ?? "";
+    requireFields(src === "", srcError);
+    return src === "" ? null : { src };
+  };
+
+  const bgImageTablet = buildVariant(
+    tabletImage, ERRORS.MissingBackgroundImageTabletSrc,
+  );
+  const bgImageDesktop = buildVariant(
+    desktopImage, ERRORS.MissingBackgroundImageDesktopSrc,
   );
 
   if (contentSection === undefined)
@@ -151,6 +197,8 @@ export const parsePromoCardSmall = (
         ctaTransparent,
         bgImageAlt,
         bgImageSrc,
+        bgImageTablet,
+        bgImageDesktop,
         bgImageFieldHtml: bgImageFieldLink?.outerHTML ?? null,
       },
     },

@@ -14,6 +14,8 @@ const renderCard = ({
   ctaTransparent,
   bgImageAlt,
   bgImageSrc,
+  bgImageTablet,
+  bgImageDesktop,
   bgImageFieldHtml,
 }: PromoCardSmallData): HTML => {
   const authoredBg = bgImageFieldHtml !== null
@@ -23,14 +25,9 @@ const renderCard = ({
   <article class="promo-card-small" daa-lh="promo-card-small">
   ${
     bgImageSrc
-      ? `<picture class="promo-card__bg">
-            <img
-            loading="lazy"
-            src="${federateUrl(bgImageSrc)}"
-            alt="${bgImageAlt}"
-            class="promo-card__bg-image"
-          >
-          </picture>`
+      ? renderBgPicture({
+        bgImageAlt, bgImageSrc, bgImageTablet, bgImageDesktop,
+      })
       : authoredBg
   }
   <div class="promo-card-small__content">
@@ -45,6 +42,25 @@ const renderCard = ({
   </article>
 `.trim();
 }
+
+// Sources only for authored breakpoints, largest first (the browser uses the
+// first match), so only one image is downloaded.
+const renderBgPicture = ({
+  bgImageAlt,
+  bgImageSrc,
+  bgImageTablet,
+  bgImageDesktop,
+}: Pick<PromoCardSmallData, "bgImageAlt" | "bgImageSrc" | "bgImageTablet" | "bgImageDesktop">): HTML => `
+  <picture class="promo-card__bg">
+    ${bgImageDesktop ? `<source media="(min-width: 1024px)" srcset="${federateUrl(bgImageDesktop.src)}">` : ""}
+    ${bgImageTablet ? `<source media="(min-width: 768px)" srcset="${federateUrl(bgImageTablet.src)}">` : ""}
+    <img
+    loading="lazy"
+    src="${federateUrl(bgImageSrc)}"
+    alt="${bgImageAlt}"
+    class="promo-card__bg-image"
+  >
+  </picture>`;
 
 const renderCta = ({
   cta,

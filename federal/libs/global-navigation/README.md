@@ -72,6 +72,23 @@ height, so raw authored links never flash and the page shifts only once. After
 5 seconds it is shown anyway, and any commerce links still unresolved are
 removed. Maximized variants keep their 1-second delayed reveal.
 
+The small promo card's background image section accepts up to 3 nested cells
+to give mobile, tablet and desktop their own image, in that authoring order.
+One cell (today's markup, no nesting) applies the same image at every size.
+Two cells apply the first to mobile + tablet and the second to desktop. Three
+cells apply one each to mobile, tablet and desktop. Breakpoints match the
+promo bar: mobile is below 768px, tablet is 768–1023px, and desktop is
+1024px and up. Only the image(s) needed for the current breakpoint are
+downloaded. A breakpoint cell whose image has no src is dropped (falls back
+to the next smaller breakpoint's image) and reported as a recoverable error.
+Alt text comes from the first (mobile) image and applies at every size.
+This only applies to manually authored backgrounds; an
+M@S/OST background image field still resolves to a single image at every
+size.
+
+The small promo card always keeps at least `--s2a-spacing-lg` between its
+copy and CTA; longer copy makes the card taller instead of crowding the CTA.
+
 Hosts can pass `shouldBlockLink(element)` to `main` to omit navigation links,
 such as Milo's KR free-trial restriction. Matching C1, top-level dropdowns
 (checked by title), links, CTAs and the product entry CTA are omitted before
