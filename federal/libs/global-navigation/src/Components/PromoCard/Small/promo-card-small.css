@@ -63,6 +63,8 @@
   display: flex;
   flex-direction: column;
   justify-content: space-between;
+  /* Keeps the CTA clear of long copy. */
+  gap: var(--s2a-spacing-lg);
   padding: var(--s2a-spacing-lg);
   z-index: 1;
 }
