@@ -63,6 +63,22 @@ export const isMasFieldLink = (href: string): boolean => {
   }
 };
 
+export const parseCommerceCopy = (element: Element): string => {
+  const copy = element.cloneNode(true) as Element;
+  const anchors = [...copy.querySelectorAll('a')].filter((anchor) => {
+    const href = anchor.getAttribute('href') ?? '';
+    return isMerchLink(href) || isMasLink(href);
+  });
+  anchors.forEach((anchor) => {
+    const placeholder = document.createElement('span');
+    placeholder.className = 'feds-commerce-placeholder';
+    placeholder.dataset.commerceHref = anchor.getAttribute('href') ?? '';
+    placeholder.replaceChildren(...anchor.childNodes);
+    anchor.replaceWith(placeholder);
+  });
+  return anchors.length > 0 ? copy.innerHTML : copy.textContent ?? '';
+};
+
 // split arrays based on a predicate
 // unlike string.prototype.split, it works on
 // all arrays.

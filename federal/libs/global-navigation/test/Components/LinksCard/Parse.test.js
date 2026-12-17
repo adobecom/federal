@@ -91,4 +91,36 @@ describe('parseLinksCard — commerce description support', () => {
     expect(card.links[0].description).to.equal(undefined);
     expect(card.links[1].description).to.equal(undefined);
   });
+
+  it('keeps extra text paragraphs ignored and unmarked line breaks concatenated', () => {
+    const el = build(`
+      <h2>Products</h2>
+      <p><a href="/photoshop">Photoshop</a></p>
+      <p>Image editing and design<br>Some random text</p>
+      <p>Random Text</p>
+      <p><a href="/premiere">Premiere</a></p>
+      <p>Video editing</p>
+    `);
+    const [{ card }, errors] = parseLinksCard(el);
+    expect(errors).to.have.lengthOf(0);
+    expect(card.links).to.have.lengthOf(2);
+    expect(card.links[0].description).to.equal('Image editing and designSome random text');
+    expect(card.links[1].description).to.equal('Video editing');
+    expect(card.links.every(link => link.badge === undefined)).to.equal(true);
+  });
+
+  it('does not interpret plain Badge: text in unmarked cards as metadata', () => {
+    const el = build(`
+      <h2>Products</h2>
+      <p><a href="/photoshop">Photoshop</a></p>
+      <p>Image editing<br>Badge: Save 50%</p>
+      <p><a href="/premiere">Premiere</a></p>
+      <p>Badge: descriptive text</p>
+    `);
+    const [{ card }, errors] = parseLinksCard(el);
+    expect(errors).to.have.lengthOf(0);
+    expect(card.links[0].description).to.equal('Image editingBadge: Save 50%');
+    expect(card.links[1].description).to.equal('Badge: descriptive text');
+    expect(card.links.every(link => link.badge === undefined)).to.equal(true);
+  });
 });

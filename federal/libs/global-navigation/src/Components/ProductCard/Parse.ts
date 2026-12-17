@@ -1,5 +1,6 @@
 import { IrrecoverableError, RecoverableError } from "../../Error/Error";
-import { alternative, isMerchLink, isMasLink } from "../../Utils/Utils";
+import { alternative, parseCommerceCopy } from "../../Utils/Utils";
+import { Badge, getBadgeVariant, parseBadges } from "../Badge/Parse";
 import { Link, parseLink } from "../Link/Parse";
 import { parseSvgIcons } from "../SvgIcon/Parse";
 
@@ -22,10 +23,7 @@ export type ProductCardLink = {
   title: string;
   href: string;
   subtitle: string;
-  badges?: {
-    text: string;
-    isFilled: boolean;
-  }[];
+  badges?: Badge[];
   daaLl: string | null;
   daaLh: string | null;
 }
@@ -122,38 +120,21 @@ const parseProductCardLink = (
   if (!subtitleElement)
     errors.add(new RecoverableError(ERRORS.noSubtitleP));
 
-  let subtitle = subtitleElement?.textContent ?? '';
   // Prices/discounts are authored as OST/M@S links inside the description.
   // The product card is a single <a>, so these links cannot stay as anchors
   // (a nested <a> would break the card). Swap them for non-anchor placeholders
   // that PostRendering/MerchLinks resolves in place.
-  const commerceAnchors = [...(subtitleElement?.querySelectorAll('a') ?? [])]
-    .filter((anchor) => {
-      const href = anchor.getAttribute('href') ?? '';
-      return isMerchLink(href) || isMasLink(href);
-    });
-  if (subtitleElement && commerceAnchors.length > 0) {
-    commerceAnchors.forEach((anchor) => {
-      const href = anchor.getAttribute('href') ?? '';
-      const placeholder = document.createElement('span');
-      placeholder.className = 'feds-commerce-placeholder';
-      placeholder.dataset.commerceHref = href;
-      placeholder.replaceChildren(...anchor.childNodes);
-      anchor.replaceWith(placeholder);
-    });
-    subtitle = subtitleElement.innerHTML;
-  }
+  const subtitle = subtitleElement ? parseCommerceCopy(subtitleElement) : '';
   if (subtitle === '')
     errors.add(new RecoverableError(ERRORS.noSubtitle));
 
-  const badgePs = element.querySelectorAll(':scope > div:nth-child(2) > :first-child p') ?? [];
-  const badges = Array.from(badgePs).map((p) => {
-    const isFilled = p.querySelector('strong') !== null;
-    return {
-      text: p?.textContent?.trim() ?? '',
-      isFilled,
-    };
-  });
+  const badgeCell = element.querySelector(
+    ':scope > div:nth-child(2) > :first-child'
+  );
+  const badges = parseBadges(
+    badgeCell,
+    getBadgeVariant(element),
+  );
 
   const icons: ProductCardIcons[] = parseSvgIcons(element).map(
     ({ src, alt }) => ({ iconHref: src, iconAlt: alt }),

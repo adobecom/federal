@@ -1,8 +1,10 @@
 import { primaryCTA, secondaryCTA } from "../CTA/Render";
 import { link } from "../Link/Render";
 import { LinksCard, LinksCardItem } from "./Parse";
+import { variantBadge } from "../Badge/Render";
 import {
   getAnalyticsAttrs,
+  getAriaAttrs,
   getTargetAttrs,
   sanitize,
   icons,
@@ -45,6 +47,35 @@ const renderCard = ({
       </div>
       <ul class="links-card-links" aria-labelledby="links-card-${sanitize(title)}">
         ${links.map((item) => {
+          const variant = item.badge?.variant;
+          if (item.badge !== undefined && variant !== undefined
+            && item.badge.text !== '') {
+            const { href, target } = getTargetAttrs(item.href);
+            const description = item.description === undefined
+              || item.description === ''
+              ? ''
+              : `<span class="links-card-links__item-description">${item.description}</span>`;
+            const itemClass = description === ''
+              ? ''
+              : ' class="links-card-links__item--has-description"';
+            const titleClass = description === ''
+              ? ''
+              : ' class="links-card-links__item-title"';
+            const analytics = getAnalyticsAttrs(null, item.daaLl ?? item.text);
+            const aria = getAriaAttrs(item.ariaAttrs, item.ariaLabel);
+            const text = item.mobileText === undefined
+              ? item.text
+              : `<span class="feds-link__desktop-text">${item.text}</span><span class="feds-link__mobile-text">${item.mobileText}</span>`;
+            return `<li${itemClass}>
+              <a class="feds-link links-card-links__item-link links-card-links__item-link--badged links-card-links__item-link--${variant}${item.highlight === true ? ' feds-link--highlight' : ''}" href="${localizeHref(href)}"${target !== '' ? ` target="${target}"` : ''}${aria}${analytics}>
+                <span class="links-card-links__item-content">
+                  <span${titleClass}>${text}</span>
+                  ${description}
+                </span>
+                ${variantBadge(item.badge.text, variant)}
+              </a>
+            </li>`;
+          }
           if (item.description === undefined || item.description === '') {
             return `<li>${link(item)}</li>`;
           }

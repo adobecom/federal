@@ -66,6 +66,85 @@ The expanded localnav bar also closes on page scroll. It does not lock page
 scrolling unless a submenu is open; full navigation drawers and submenus
 retain their scroll lock.
 
+For a yellow promotional badge, author a `Product Card (promo)` block. Use
+the existing badge cell (first cell of the second row) for localized text such
+as `Save 55%` or `Save up to 60%`. Only its first non-empty paragraph is used,
+so each promo tile has one badge. The cell also accepts inline M@S field or OST
+links, using the same commerce resolution as the tile description; discounts
+are not calculated or hardcoded by navigation. Unmarked product cards retain
+their existing outlined and bold/filled badge styles.
+The badge cell can contain bare text or paragraph-wrapped content; a single
+authored paragraph does not need an explicit `<p>` wrapper in the source HTML.
+The generated block must have `class="product-card promo"` for the yellow
+variant; `class="product-card"` alone keeps the existing badge style.
+
+Author the applicable plan, offer duration and approved legal copy in the
+tile description, and show the offer on its destination page. The promo
+variant does not select eligible products, markets or audiences or enable a
+rollout; those remain content and campaign decisions.
+
+For the same Save badge in a localnav product column, use a two-column
+`Links Card (promo)` table. Keep the existing heading row, then author one
+product per row: its product link and description in separate paragraphs in
+the left cell, and its badge text in the right cell. Leave the right cell
+empty for products without a badge. Both bare text and paragraphs work;
+only the first non-empty badge paragraph is used. M@S/OST field links are
+also supported in the badge cell. Unmarked `Links Card` blocks are unchanged.
+
+| Links Card (promo) | |
+| --- | --- |
+| **Featured Products** (Heading 2) | |
+| [Photoshop](https://www.adobe.com/products/photoshop.html)<br><br>Individual plan. Save 50% for the first 12 months. Terms apply. | Save 50% |
+| [Premiere](https://www.adobe.com/products/premiere.html)<br><br>Video editing and production. | |
+
+Use actual separate paragraphs, not soft line breaks, between each product
+link and description. Keep footer CTAs in their existing row with the badge
+cell empty. No changes to the parent localnav block or link URLs are needed.
+
+Existing single-cell Links Cards do not need to be split into product rows.
+In a `Links Card (promo)` or `Links Card (new-features)` block, put a
+link-free `Badge: Save 50%` or `Badge: New features` paragraph immediately
+after a product's description. Alternatively, end the description paragraph
+with a line break followed by that marker. Only the marked badge is extracted;
+other text paragraphs and unmarked line breaks keep their existing behavior.
+
+To select the variant per entry without changing the block name, use
+`Badge (promo): Save 50%` or `Badge (new-features): New features`.
+Plain `Badge:` text in an unmarked Links Card is not treated as metadata.
+The badge line cannot contain links; M@S/OST badge fields still use the
+badge-column format. A product can have only one badge.
+Multiple consecutive badge markers for the same product report an authoring
+error and render no badge; the product description is retained without the
+badge metadata.
+
+```html
+<h2>Products</h2>
+<p><a href="/products/photoshop.html">Photoshop</a></p>
+<p>Individual offer. Terms apply.</p>
+<p>Badge (promo): Save 50%</p>
+<p><a href="/products/illustrator.html">Illustrator</a></p>
+<p>Vector graphics and illustration.<br>Badge (new-features): New features</p>
+```
+
+For the white "New features" badge, use `Product Card (new-features)` or
+`Links Card (new-features)` with the same badge cells as above. These emit
+`feds-new-features-badge`; yellow Save badges emit `feds-promo-badge`.
+The white variant has a 24px single-line height, 8px horizontal padding,
+a 4.5px radius, a 1px black/8% border, and the subtle-content text token.
+Long localized labels can wrap without clipping. Badge style is explicit
+and never inferred from the localized text.
+
+To mix yellow and white badges in one Links Card, add an optional third
+column containing `promo` or `new-features` for each product row. A blank
+third cell uses the block's variant. Keep heading and footer variant cells
+empty. Existing two-column promo authoring is unchanged.
+
+| Links Card (promo) | | |
+| --- | --- | --- |
+| **Featured Products** (Heading 2) | | |
+| [Photoshop](https://www.adobe.com/products/photoshop.html)<br><br>Individual offer. Terms apply. | Save 50% | promo |
+| [Illustrator](https://www.adobe.com/products/illustrator.html)<br><br>Vector graphics and illustration. | New features | new-features |
+
 Like C1, the minimized promo bar is shown only once its commerce (M@S/OST)
 content has resolved, with no other delay. It appears complete at its final
 height, so raw authored links never flash and the page shifts only once. After

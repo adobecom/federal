@@ -1,6 +1,7 @@
 import { ProductCard, ProductCardBlue, ProductCardHeader, ProductCardLink } from "./Parse";
 import { getAnalyticsAttrs, getTargetAttrs, localizeHref } from "../../Utils/Utils";
 import { svgIcon } from "../SvgIcon/Render";
+import { variantBadge } from "../Badge/Render";
 
 export const productCard = (card: ProductCard): HTML => {
   switch (card.type) {
@@ -60,7 +61,9 @@ const productCardLink = ({
     ? ""
     : `
       <div class="feds-product-card__badges">
-        ${badges.map(({ text, isFilled }) => `
+        ${badges.map(({ text, isFilled, variant }) => variant !== undefined
+          ? variantBadge(text, variant, `feds-product-card__badge feds-product-card__badge--${variant}`)
+          : `
           <span class="feds-product-card__badge${isFilled ? " feds-product-card__badge--filled" : ""}">
             ${text}
           </span>
@@ -70,9 +73,13 @@ const productCardLink = ({
   const subtitleMarkup = subtitle === ""
     ? ""
     : `<div class="feds-product-card__subtitle">${subtitle}</div>`;
+  const variant = badges.find((badge) => badge.variant !== undefined)?.variant;
+  const badgeClass = variant === undefined
+    ? ''
+    : ` feds-product-card--badged feds-product-card--${variant}`;
 
   return `
-    <a class="feds-product-card" href="${localizeHref(strippedHref)}"${target !== '' ? ` target="${target}"` : ''}${analyticsAttrs}>
+    <a class="feds-product-card${badgeClass}" href="${localizeHref(strippedHref)}"${target !== '' ? ` target="${target}"` : ''}${analyticsAttrs}>
       <div class="feds-product-card-header">
         ${iconsMarkup}
         ${badgesMarkup}

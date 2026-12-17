@@ -37,6 +37,7 @@
 @import "../Components/CTA/cta.css";
 @import "../PostRendering/Unav/unav.css";
 @import "../PostRendering/Profile/profile.css";
+@import "../Components/Badge/badge.css";
 
 .global-navigation ul.feds-gnav-items > li > [data-feds-merch-pending],
 .global-navigation :is(.feds-pinned-cta, .feds-product-entry-cta) > [data-feds-merch-pending] {
@@ -803,7 +804,7 @@ header.global-navigation:has(.feds-popup.is-open) .unav-comp-tooltip {
 
 .feds-popup .feds-product-card:hover .feds-product-card__old-price,
 .feds-popup .feds-product-card:hover .feds-product-card__new-price,
-.feds-popup .feds-product-card:hover .feds-product-card__badge {
+.feds-popup .feds-product-card:hover .feds-product-card__badge:not(.feds-badge) {
   color: var(--s2a-color-gray-25);
   border-color: var(--s2a-color-gray-25);
 }
@@ -811,6 +812,29 @@ header.global-navigation:has(.feds-popup.is-open) .unav-comp-tooltip {
 .feds-popup .feds-product-card:hover .feds-product-card__badge--filled {
   background: var(--s2a-color-gray-25);
   color: var(--s2a-color-gray-1000);
+}
+
+.feds-popup .feds-product-card--badged {
+  grid-template-columns: minmax(0, 1fr) fit-content(40%);
+}
+
+.feds-popup .feds-product-card--badged .feds-product-card-header {
+  grid-area: 1 / 2;
+  align-self: center;
+  gap: var(--s2a-spacing-xs);
+  flex-wrap: wrap;
+  min-width: 0;
+}
+
+.feds-popup .feds-product-card--badged .feds-product-card__content {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.feds-popup .feds-product-card--badged .feds-product-card__badges {
+  min-width: 0;
+  max-width: 100%;
+  margin-inline-start: auto;
 }
 
 .feds-product-card .feds-product-card-header {

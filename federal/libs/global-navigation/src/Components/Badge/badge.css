@@ -1,0 +1,33 @@
+.feds-popup .feds-product-card .feds-badge,
+.feds-popup .links-card .feds-badge {
+  display: flex;
+  min-height: var(--s2a-spacing-24);
+  padding: 0 var(--s2a-spacing-8);
+  justify-content: center;
+  align-items: center;
+  gap: var(--s2a-spacing-8);
+  border: 0;
+  /* Figma specifies a 4.5px radius; no matching token exists. */
+  border-radius: 4.5px;
+  font-size: var(--s2a-font-size-xs);
+  font-weight: var(--s2a-font-weight-adobe-clean-bold);
+  line-height: var(--s2a-typography-line-height-caption);
+  letter-spacing: var(--s2a-typography-letter-spacing-caption);
+  max-width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  overflow-wrap: anywhere;
+}
+
+.feds-popup .feds-product-card .feds-promo-badge,
+.feds-popup .links-card .feds-promo-badge {
+  background: var(--s2a-color-yellow-400);
+  color: var(--s2a-color-content-default);
+}
+
+.feds-popup .feds-product-card .feds-new-features-badge,
+.feds-popup .links-card .feds-new-features-badge {
+  border: var(--s2a-border-width-sm) solid var(--s2a-color-transparent-black-08);
+  background: var(--s2a-color-gray-25);
+  color: var(--s2a-color-content-subtle);
+}

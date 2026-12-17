@@ -43,6 +43,40 @@ describe('PromoBar regression', () => {
     });
   });
 
+  [
+    ['strong', 'primaryCta', 'feds-primary-cta'],
+    ['em', 'secondaryCta', 'feds-secondary-cta'],
+  ].forEach(([tag, field, className]) => {
+    it(`renders a CTA-only ${tag} cell without a paragraph wrapper`, () => {
+      const href = 'https://www.adobe.com/products/special-offers.html';
+      const [data] = parsePromoBar(createPromo([
+        `<${tag}><a href="${href}">See our special offers</a></${tag}>`,
+      ]));
+      const { content } = data.slots[0];
+      expect(content.headline).to.equal(null);
+      expect(content.body).to.equal(null);
+      expect(content[field]?.text).to.equal('See our special offers');
+      const output = parseHtml(promoBar(data));
+      const cta = output.querySelector(`.${className}`);
+      expect(cta?.getAttribute('href')).to.equal(href);
+      expect(output.textContent.trim()).to.equal('See our special offers');
+    });
+  });
+
+  it('keeps a CTA-only mobile slot separate from tablet and desktop copy', () => {
+    const [data] = parsePromoBar(createPromo([
+      '<strong><a href="https://www.adobe.com/offers">See offers</a></strong>',
+      '<p><strong>Tablet offer</strong></p>',
+      '<p><strong>Desktop offer</strong></p>',
+    ]));
+    const output = parseHtml(promoBar(data));
+    const mobile = output.querySelector('.feds-promo-bar-slot--mobile');
+    expect(mobile.querySelector('.feds-primary-cta')?.textContent).to.equal('See offers');
+    expect(mobile.textContent.trim()).to.equal('See offers');
+    expect(output.querySelector('.feds-promo-bar-slot--tablet').textContent.trim()).to.equal('Tablet offer');
+    expect(output.querySelector('.feds-promo-bar-slot--desktop').textContent.trim()).to.equal('Desktop offer');
+  });
+
   ['minimized', 'maximized', 'maximized-release'].forEach((variant) => {
     ['light', 'dark'].forEach((theme) => {
       it(`renders ${variant} with the ${theme} theme and CTAs`, () => {
