@@ -215,14 +215,13 @@ nav.localnav .feds-popup:not(.small-menu) .links-card {
 
 .feds-popup .links-card .links-card-links li {
   display: flex;
-  padding: var(--s2a-spacing-xs) 0;
+  padding: var(--s2a-spacing-xs) var(--s2a-spacing-sm);
 }
 
 .feds-popup .links-card .links-card-links > li:has(> .links-card-links__item-link--badged) {
   border-radius: var(--s2a-border-radius-xs);
   background: var(--s2a-color-background-subtle);
   display: flex;
-  padding: var(--s2a-spacing-xs) var(--s2a-spacing-sm);
   align-items: center;
   gap: var(--s2a-spacing-xs);
   align-self: stretch;
@@ -234,7 +233,7 @@ nav.localnav .feds-popup:not(.small-menu) .links-card {
   font-size: var(--s2a-font-size-sm);
   font-weight: var(--s2a-font-weight-adobe-clean-regular);
   display: inline-flex;
-  margin-left: 2px;
+  margin-left: 0;
 }
 
 .feds-popup .links-card .links-card-links .links-card-links__item-link {
@@ -269,6 +268,10 @@ nav.localnav .feds-popup:not(.small-menu) .links-card {
   flex-direction: column;
   gap: var(--s2a-spacing-2xs);
   min-width: 0;
+}
+
+.links-card-links__item-link--badged:hover .links-card-links__item-content {
+  text-decoration: underline;
 }
 
 .feds-popup .links-card .feds-link.feds-link--highlight {

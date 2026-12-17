@@ -448,7 +448,7 @@ header.global-navigation nav.localnav:has(.feds-popup.is-open, .feds-menu-wrappe
   color: var(--s2a-color-gray-1000);
 }
 
-.feds-link:hover {
+.feds-link:where(:not(.links-card-links__item-link--badged)):hover {
   text-decoration: underline;
 }
 

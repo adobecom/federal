@@ -370,8 +370,10 @@ describe('LinksCard promo badge layout', () => {
         expect(style(badgedRow).alignItems).to.equal('center');
         expect(style(badgedRow).gap).to.equal('8px');
         expect(style(badgedRow).alignSelf).to.equal('stretch');
-        expect(style(plainRow).paddingInlineStart).to.equal('0px');
-        expect(style(plainRow).paddingInlineEnd).to.equal('0px');
+        expect(style(plainRow).paddingInlineStart).to.equal('12px');
+        expect(style(plainRow).paddingInlineEnd).to.equal('12px');
+        expect(plainRow.querySelector('a').getBoundingClientRect().left)
+          .to.equal(title.getBoundingClientRect().left);
         expect(style(title).fontWeight).to.equal(
           hasDescription ? '700' : style(plainRow.querySelector('a')).fontWeight,
         );
@@ -403,6 +405,8 @@ describe('LinksCard promo badge layout', () => {
           const content = anchor.querySelector('.links-card-links__item-content');
           const badgeRect = badge.getBoundingClientRect();
           const contentRect = content.getBoundingClientRect();
+          const regularLink = doc.querySelector('.links-card-links > li:nth-child(2) > a');
+          const regularRect = regularLink.getBoundingClientRect();
           const style = frame.contentWindow.getComputedStyle(badge);
           expect(badgeRect.width).to.be.greaterThan(0);
           expect(badgeRect.height).to.be.at.least(24);
@@ -410,8 +414,13 @@ describe('LinksCard promo badge layout', () => {
           expect(badge.scrollWidth).to.be.at.most(badge.clientWidth);
           expect(badge.scrollHeight).to.be.at.most(badge.clientHeight);
           expect(anchor.scrollWidth).to.be.at.most(anchor.clientWidth);
-          if (rtl) expect(badgeRect.right).to.be.at.most(contentRect.left);
-          else expect(badgeRect.left).to.be.at.least(contentRect.right);
+          if (rtl) {
+            expect(badgeRect.right).to.be.at.most(contentRect.left);
+            expect(regularRect.right).to.equal(contentRect.right);
+          } else {
+            expect(badgeRect.left).to.be.at.least(contentRect.right);
+            expect(regularRect.left).to.equal(contentRect.left);
+          }
           expect(style.borderRadius).to.equal('4.5px');
           expect(style.backgroundColor).to.equal(isWhite ? 'rgb(255, 255, 255)' : 'rgb(245, 199, 0)');
           expect(style.color).to.equal(isWhite ? 'rgba(0, 0, 0, 0.64)' : 'rgb(0, 0, 0)');
