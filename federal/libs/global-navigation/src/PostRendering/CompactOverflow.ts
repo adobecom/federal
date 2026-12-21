@@ -32,8 +32,9 @@ export const initCompactOverflow = (mountpoint: HTMLElement): void => {
   const nav = mountpoint.querySelector<HTMLElement>('nav');
   const brandWrapper = mountpoint.querySelector<HTMLElement>('.feds-brand-wrapper');
   const gnavItems = mountpoint.querySelector<HTMLElement>('.feds-gnav-items');
-  const utilities = mountpoint.querySelector<HTMLElement>('.feds-utilities');
-  const bcWrapper = mountpoint.querySelector<HTMLElement>('.feds-bc-wrapper, .feds-profile-new');
+  const utilitySlots = [...mountpoint.querySelectorAll<HTMLElement>(
+    '.feds-utilities, .feds-bc-wrapper, .feds-profile-new',
+  )];
   const pinnedCta = mountpoint.querySelector<HTMLElement>('.feds-pinned-cta');
   const productCta = mountpoint.querySelector<HTMLElement>('.feds-product-entry-cta');
   const pinnedTel = mountpoint.querySelector<HTMLElement>('.feds-pinned-tel');
@@ -52,17 +53,13 @@ export const initCompactOverflow = (mountpoint: HTMLElement): void => {
         ? 0
         : Math.max(brandWrapper.offsetWidth, brandWrapper.scrollWidth);
       const itemsWidth = getIntrinsicItemsWidth(gnavItems);
-      const utilitiesWidth = utilities === null
-        ? 0
-        : Math.max(utilities.offsetWidth, utilities.scrollWidth);
+      const utilitiesWidth = utilitySlots.reduce((total, slot) =>
+        total + Math.max(slot.offsetWidth, slot.scrollWidth), 0);
       const ctaWidth = productCta === null
         ? 0
         : Math.max(productCta.offsetWidth, productCta.scrollWidth);
-      const bcWidth = bcWrapper === null
-        ? 0
-        : Math.max(bcWrapper.offsetWidth, bcWrapper.scrollWidth);
       const contentWidth = brandWidth + itemsWidth +
-        utilitiesWidth + ctaWidth + bcWidth + 40;
+        utilitiesWidth + ctaWidth + 40;
       header.classList.toggle('is-compact', contentWidth > header.clientWidth);
     }
 
@@ -70,20 +67,18 @@ export const initCompactOverflow = (mountpoint: HTMLElement): void => {
     const collapsed = mobile || header.classList.contains('is-compact');
     if (!collapsed || (!pinnedCta && !productCta && !pinnedTel)) return;
     const needed = (brandWrapper?.offsetWidth ?? 0)
-      + (bcWrapper?.offsetWidth ?? 0)
+      + utilitySlots.reduce((total, slot) => total + slot.offsetWidth, 0)
       + (pinnedCta?.offsetWidth ?? 0)
       + (pinnedTel?.offsetWidth ?? 0)
-      + (productCta?.offsetWidth ?? 0)
-      + (utilities?.offsetWidth ?? 0) + CTA_OVERFLOW_GAP;
+      + (productCta?.offsetWidth ?? 0) + CTA_OVERFLOW_GAP;
     const available = nav?.clientWidth ?? header.clientWidth;
     header.classList.toggle('feds-cta-overflow', needed > available);
   };
 
   const observer = new ResizeObserver(check);
   observer.observe(header);
-  // UNAV can resize without changing the header's border box.
-  if (utilities !== null) observer.observe(utilities);
-  if (bcWrapper !== null) observer.observe(bcWrapper);
+  // Utility content can load or resize without changing the header's box.
+  utilitySlots.forEach(slot => observer.observe(slot));
   isDesktop.addEventListener('change', check);
   mountpoint.addEventListener(MERCH_RESOLVED_EVENT, check);
   // Font swaps change text width without resizing the header.
