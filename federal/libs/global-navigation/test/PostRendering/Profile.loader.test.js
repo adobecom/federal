@@ -1,7 +1,9 @@
 import { expect } from '@esm-bundle/chai';
+import { sendKeys, sendMouse, setViewport } from '@web/test-runner-commands';
 import { setMiloConfig } from '../../src/Utils/Utils';
 import { setPlaceholders } from '../../src/Utils/Placeholders';
 import { loadProfile } from '../../src/PostRendering/Profile/Profile.loader';
+import { wirePopups } from '../../src/PostRendering/PopupWiring';
 
 /**
  * Legacy Profile loader tests.
@@ -106,6 +108,118 @@ describe('Profile loader', () => {
 
       button.click();
       expect(signInCalled).to.equal(true);
+    });
+  });
+
+  describe('sign-in dropdown stacking', () => {
+    let stylesheet;
+    let header;
+    let signInCalls;
+
+    before(async () => {
+      stylesheet = document.createElement('link');
+      stylesheet.rel = 'stylesheet';
+      stylesheet.href = new URL('../../src/styles/styles.css', import.meta.url).href;
+      await new Promise((resolve, reject) => {
+        stylesheet.onload = resolve;
+        stylesheet.onerror = reject;
+        document.head.append(stylesheet);
+      });
+    });
+
+    after(async () => {
+      stylesheet.remove();
+      await setViewport({ width: 800, height: 600 });
+    });
+
+    beforeEach(async () => {
+      signInCalls = 0;
+      window.adobeIMS = {
+        isSignedInUser: () => false,
+        signIn: () => { signInCalls += 1; },
+      };
+      header = document.createElement('header');
+      header.className = 'global-navigation dark-font';
+      header.innerHTML = `
+        <nav class="localnav">
+          <ul role="presentation">
+            <li class="feds-menu-wrapper" id="feds-menu-wrapper">
+              <button class="feds-localnav-bar" aria-expanded="false"
+                aria-controls="feds-menu-wrapper">Adobe for Business Blog</button>
+              <ul class="feds-gnav-items"></ul>
+            </li>
+          </ul>
+          <div class="feds-profile-new"></div>
+        </nav>`;
+      document.body.append(header);
+      nav = header.querySelector('nav');
+      const authoredProfile = document.createElement('div');
+      authoredProfile.innerHTML = `
+        <div>Profile</div>
+        <div><ul>
+          <li><a href="?sign-in=true">Adobe CX Enterprise</a></li>
+          <li><a href="#commerce">Adobe Commerce</a></li>
+        </ul></div>`;
+      wirePopups(header);
+      await loadProfile(nav, authoredProfile);
+    });
+
+    afterEach(() => header.remove());
+
+    for (const [label, width, compact] of [
+      ['mobile', 375, false],
+      ['tablet', 768, false],
+      ['desktop', 1440, false],
+      ['compact desktop', 1440, true],
+    ]) {
+      for (const scrolled of [false, true]) {
+        it(`keeps both options clickable on ${scrolled ? 'scrolled ' : ''}${label}`, async () => {
+          await setViewport({ width, height: 900 });
+          header.classList.toggle('is-compact', compact);
+          header.classList.toggle('feds-header-scrolled', scrolled);
+          nav.querySelector('.feds-signIn').click();
+
+          const dropdown = nav.querySelector('.feds-signIn-dropdown').getBoundingClientRect();
+          expect(dropdown.left).to.be.at.least(0);
+          expect(dropdown.right).to.be.at.most(width);
+          const options = nav.querySelectorAll('.feds-signIn-dropdown li > *');
+          for (const option of options) {
+            const rect = option.getBoundingClientRect();
+            const position = [rect.x + rect.width / 2, rect.y + rect.height / 2];
+            expect(document.elementFromPoint(...position)).to.equal(option);
+          }
+
+          const first = options[0].getBoundingClientRect();
+          await sendMouse({
+            type: 'click',
+            position: [
+              Math.round(first.x + first.width / 2),
+              Math.round(first.y + first.height / 2),
+            ],
+          });
+          expect(signInCalls).to.equal(1);
+          expect(nav.querySelector('.feds-localnav-bar').getAttribute('aria-expanded'))
+            .to.equal('false');
+        });
+      }
+    }
+
+    it('supports keyboard opening, focus, sign-in activation and Escape dismissal', async () => {
+      await setViewport({ width: 375, height: 900 });
+      const trigger = nav.querySelector('.feds-signIn');
+      trigger.focus();
+      await sendKeys({ press: 'Enter' });
+      expect(trigger.getAttribute('aria-expanded')).to.equal('true');
+      await sendKeys({ press: 'Tab' });
+      expect(document.activeElement).to.equal(
+        nav.querySelector('.feds-signIn-dropdown .feds-signIn'),
+      );
+      await sendKeys({ press: 'Enter' });
+      expect(signInCalls).to.equal(1);
+      await sendKeys({ press: 'Escape' });
+      expect(trigger.getAttribute('aria-expanded')).to.equal('false');
+      expect(getComputedStyle(nav.querySelector('.feds-signIn-dropdown')).display)
+        .to.equal('none');
     });
   });
 
