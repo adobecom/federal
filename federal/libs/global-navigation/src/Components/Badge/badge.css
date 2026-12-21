@@ -19,6 +19,19 @@
   overflow-wrap: anywhere;
 }
 
+.feds-badge > .feds-badge__text {
+  display: block;
+  min-width: 0;
+}
+
+.feds-popup .feds-badge.feds-badge--wrapped {
+  padding-block: var(--s2a-spacing-xs);
+}
+
+.feds-popup .feds-badge[data-feds-badge-pending] {
+  visibility: hidden;
+}
+
 .feds-popup .feds-product-card .feds-promo-badge,
 .feds-popup .links-card .feds-promo-badge {
   background: var(--s2a-color-yellow-400);
@@ -26,8 +39,17 @@
 }
 
 .feds-popup .feds-product-card .feds-new-features-badge,
-.feds-popup .links-card .feds-new-features-badge {
+.feds-popup .links-card .feds-new-features-badge,
+.feds-popup .feds-product-card .feds-new-features-dark-badge,
+.feds-popup .links-card .feds-new-features-dark-badge {
   border: var(--s2a-border-width-sm) solid var(--s2a-color-transparent-black-08);
   background: var(--s2a-color-gray-25);
   color: var(--s2a-color-content-subtle);
+}
+
+.feds-popup .feds-product-card .feds-new-features-dark-badge,
+.feds-popup .links-card .feds-new-features-dark-badge {
+  border-color: var(--s2a-color-gray-1000);
+  background: var(--s2a-color-gray-1000);
+  color: var(--s2a-color-gray-25);
 }

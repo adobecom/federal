@@ -1,6 +1,15 @@
 import { parseCommerceCopy } from "../../Utils/Utils";
 
-export type BadgeVariant = 'promo' | 'new-features';
+const badgeVariants = ['promo', 'new-features', 'new-features-dark'] as const;
+
+export type BadgeVariant = typeof badgeVariants[number];
+
+export const isBadgeVariant = (
+  value: string | undefined,
+): value is BadgeVariant => {
+  const variants: readonly string[] = badgeVariants;
+  return value !== undefined && variants.includes(value);
+};
 
 export type Badge = {
   text: string;
@@ -8,11 +17,8 @@ export type Badge = {
   variant?: BadgeVariant;
 };
 
-export const getBadgeVariant = (element: Element): BadgeVariant | undefined => {
-  if (element.classList.contains('promo')) return 'promo';
-  if (element.classList.contains('new-features')) return 'new-features';
-  return undefined;
-};
+export const getBadgeVariant = (element: Element): BadgeVariant | undefined =>
+  badgeVariants.find((variant) => element.classList.contains(variant));
 
 export const parseBadges = (
   cell: Element | null,

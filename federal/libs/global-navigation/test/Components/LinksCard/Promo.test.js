@@ -2,6 +2,7 @@ import { expect } from '@esm-bundle/chai';
 import { parseLinksCard } from '../../../src/Components/LinksCard/Parse';
 import { linkscard } from '../../../src/Components/LinksCard/Render';
 import { initMerchLinks } from '../../../src/PostRendering/MerchLinks';
+import { initBadgeWrapping } from '../../../src/PostRendering/Badges';
 import {
   setLocalizeLink,
   setMerchDecorators,
@@ -76,32 +77,34 @@ describe('LinksCard promo badge', () => {
     expect(container.querySelector('.links-card-links__item-link--promo')).to.equal(null);
   });
 
-  it('uses the white block variant without requiring a third column', () => {
-    const source = build('Neue Funktionen');
-    source.classList.replace('promo', 'new-features');
-    const { parsed, container } = render(source);
-    expect(parsed.card.links[0].badge.variant).to.equal('new-features');
-    expect(container.querySelector('.feds-new-features-badge').textContent)
-      .to.equal('Neue Funktionen');
-    expect(container.querySelector('.feds-promo-badge')).to.equal(null);
-  });
+  for (const variant of ['new-features', 'new-features-dark']) {
+    it(`uses the ${variant} block variant without requiring a third column`, () => {
+      const source = build('Neue Funktionen');
+      source.classList.replace('promo', variant);
+      const { parsed, container } = render(source);
+      expect(parsed.card.links[0].badge.variant).to.equal(variant);
+      expect(container.querySelector(`.feds-${variant}-badge`).textContent)
+        .to.equal('Neue Funktionen');
+      expect(container.querySelector('.feds-promo-badge')).to.equal(null);
+    });
 
-  it('supports yellow and white badges in the same column using the per-row variant cell', () => {
-    const source = build();
-    const secondRow = source.children[2];
-    secondRow.children[1].textContent = 'New features';
-    const variantCell = document.createElement('div');
-    variantCell.textContent = 'new-features';
-    secondRow.append(variantCell);
-    const { parsed, container } = render(source);
-    expect(parsed.card.links.map(link => link.badge.variant))
-      .to.deep.equal(['promo', 'new-features']);
-    expect(container.querySelectorAll('.feds-badge')).to.have.lengthOf(2);
-    expect(container.querySelector('.feds-promo-badge').textContent).to.equal('Save 50%');
-    expect(container.querySelector('.feds-new-features-badge').textContent).to.equal('New features');
-    expect(container.querySelectorAll('.links-card-links__item-link--badged')).to.have.lengthOf(2);
-    expect(parsed.card.footerCTA.text).to.equal('View plans');
-  });
+    it(`supports yellow and ${variant} badges using the per-row variant cell`, () => {
+      const source = build();
+      const secondRow = source.children[2];
+      secondRow.children[1].textContent = 'New features';
+      const variantCell = document.createElement('div');
+      variantCell.textContent = variant;
+      secondRow.append(variantCell);
+      const { parsed, container } = render(source);
+      expect(parsed.card.links.map(link => link.badge.variant))
+        .to.deep.equal(['promo', variant]);
+      expect(container.querySelectorAll('.feds-badge')).to.have.lengthOf(2);
+      expect(container.querySelector('.feds-promo-badge').textContent).to.equal('Save 50%');
+      expect(container.querySelector(`.feds-${variant}-badge`).textContent).to.equal('New features');
+      expect(container.querySelectorAll('.links-card-links__item-link--badged')).to.have.lengthOf(2);
+      expect(parsed.card.footerCTA.text).to.equal('View plans');
+    });
+  }
 
   it('reports an unknown row variant instead of silently choosing a badge style', () => {
     const source = build();
@@ -165,6 +168,139 @@ describe('LinksCard promo badge', () => {
     });
   }
 
+  for (const href of [MAS('badge'), OST]) {
+    for (const hasDescription of [false, true]) {
+      it(`resolves a standalone ${href === OST ? 'OST' : 'M@S'} badge marker ${hasDescription ? 'with' : 'without'} a commerce description`, async () => {
+        const source = document.createElement('div');
+        source.className = 'links-card promo';
+        source.innerHTML = `<div><div>
+          <h2>Products</h2>
+          <p><a href="/photoshop">Photoshop</a></p>
+          ${hasDescription ? `<p>Individuals. <a href="${MAS('shortDescription')}">Offer copy</a> Terms apply.</p>` : ''}
+          <p><strong>Badge:</strong> Save <strong><a href="${href}"> Offer value </a></strong> now</p>
+          <p><a href="/premiere">Premiere</a></p>
+          <p>Video editing</p>
+          <p><em><a href="/plans">View plans</a></em> <a href="/terms">Terms</a></p>
+        </div></div>`;
+        const marker = [...source.querySelectorAll('p')]
+          .find(paragraph => paragraph.textContent.startsWith('Badge:'));
+        const original = marker.innerHTML;
+        const { parsed, container } = render(source);
+        expect(marker.innerHTML).to.equal(original);
+        expect(parsed.card.links).to.have.lengthOf(2);
+        expect(parsed.card.links[0].badge.variant).to.equal('promo');
+        expect(parsed.card.links[1].description).to.equal('Video editing');
+        expect(parsed.card.links[1].badge).to.equal(undefined);
+        expect(parsed.card.footerCTA.text).to.equal('View plans');
+        expect(parsed.card.footerLink.text).to.equal('Terms');
+        expect(container.querySelectorAll('a')).to.have.lengthOf(4);
+        if (!hasDescription)
+          expect(parsed.card.links[0].description).to.equal(undefined);
+        setMerchDecorators({
+          merch: (link) => {
+            const value = document.createElement('span');
+            value.textContent = link.closest('.feds-badge') ? '50%' : 'Select plans only.';
+            link.replaceWith(value);
+            return value;
+          },
+        });
+        document.body.append(container);
+        try {
+          expect([...(await initMerchLinks(container))]).to.have.lengthOf(0);
+          expect(container.querySelector('.feds-promo-badge').textContent)
+            .to.equal('Save 50% now');
+          if (hasDescription) {
+            expect(container.querySelector('.links-card-links__item-description').textContent)
+              .to.equal('Individuals. Select plans only. Terms apply.');
+          }
+          expect(container.querySelector('.links-card-links a a')).to.equal(null);
+          expect(container.querySelectorAll('.feds-commerce-placeholder')).to.have.lengthOf(0);
+        } finally {
+          container.remove();
+        }
+      });
+    }
+  }
+
+  it('supports an explicit dark commerce marker in an unchanged block', () => {
+    const source = document.createElement('div');
+    source.className = 'links-card';
+    source.innerHTML = `<div><div>
+      <p><a href="/acrobat">Acrobat</a></p>
+      <p>  <strong>Badge (new-features-dark):</strong> <em><a href="${MAS('badge')}"> New features </a></em></p>
+      <p><em><a href="/plans">View plans</a></em></p>
+    </div></div>`;
+    const { parsed, container } = render(source);
+    expect(parsed.card.links).to.have.lengthOf(1);
+    expect(parsed.card.links[0].badge.variant).to.equal('new-features-dark');
+    expect(parsed.card.links[0].description).to.equal(undefined);
+    expect(parsed.card.footerCTA.text).to.equal('View plans');
+    expect(container.querySelector('.feds-new-features-dark-badge .feds-commerce-placeholder'))
+      .not.to.equal(null);
+  });
+
+  for (const firstMarker of [
+    'Badge: Save 50%',
+    `Badge: <a href="${MAS('badge')}">Offer badge</a>`,
+  ]) {
+    it(`rejects a commerce marker alongside another badge (${firstMarker.includes('<a') ? 'commerce' : 'text'})`, () => {
+      const source = document.createElement('div');
+      source.className = 'links-card promo';
+      source.innerHTML = `<div><div>
+        <p><a href="/photoshop">Photoshop</a></p>
+        <p>Image editing</p>
+        <p>${firstMarker}</p>
+        <p>Badge: <a href="${OST}">Other badge</a></p>
+        <p><a href="/premiere">Premiere</a></p>
+        <p>Video editing</p>
+      </div></div>`;
+      const [parsed, errors] = parseLinksCard(source);
+      expect(errors.map(error => error.message))
+        .to.deep.equal(['Expected only one badge per Links Card product']);
+      expect(parsed.card.links).to.have.lengthOf(2);
+      expect(parsed.card.links[0].description).to.equal('Image editing');
+      expect(parsed.card.links[1].description).to.equal('Video editing');
+      expect(parsed.card.links.every(link => link.badge === undefined)).to.equal(true);
+    });
+  }
+
+  it('reports a misplaced commerce marker instead of associating it across unrelated text', () => {
+    const source = document.createElement('div');
+    source.className = 'links-card promo';
+    source.innerHTML = `<div><div>
+      <p><a href="/photoshop">Photoshop</a></p>
+      <p>Image editing</p>
+      <p>Unrelated text</p>
+      <p>Badge: <a href="${MAS('badge')}">Offer badge</a></p>
+      <p><a href="/premiere">Premiere</a></p>
+    </div></div>`;
+    const [parsed, errors] = parseLinksCard(source);
+    expect(errors.map(error => error.message))
+      .to.deep.equal(['Expected commerce badge immediately after its product or description']);
+    expect(parsed.card.links.map(link => link.text)).to.deep.equal(['Photoshop', 'Premiere']);
+    expect(parsed.card.links.every(link => link.badge === undefined)).to.equal(true);
+  });
+
+  for (const [variant, paragraph] of [
+    ['', `<p>Badge: <a href="${MAS('badge')}">Offer badge</a></p>`],
+    ['promo', '<p>Badge: <a href="https://mas.adobe.com/studio.html#path=acom-cc">Full card</a></p>'],
+    ['promo', `<p><a href="${MAS('badge')}">Badge: Offer badge</a></p>`],
+  ]) {
+    it(`leaves unsupported or unmarked commerce paragraphs on the legacy path (${paragraph})`, () => {
+      const source = document.createElement('div');
+      source.className = `links-card ${variant}`;
+      source.innerHTML = `<div><div>
+        <p><a href="/photoshop">Photoshop</a></p>
+        <p>Image editing</p>
+        ${paragraph}
+      </div></div>`;
+      const { parsed, container } = render(source);
+      expect(parsed.card.links).to.have.lengthOf(2);
+      expect(parsed.card.links.every(link => link.badge === undefined)).to.equal(true);
+      expect(container.querySelector('.feds-badge')).to.equal(null);
+    });
+  }
+
   it('reports an ambiguous badge row instead of applying the same offer to multiple products', () => {
     const source = build();
     source.children[1].children[0].insertAdjacentHTML(
@@ -218,17 +354,20 @@ describe('LinksCard promo badge', () => {
       <p>Badge (promo): Save 50%</p>
       <p><a href="/illustrator">Illustrator</a></p>
       <p>Vector graphics<br>Badge (new-features): New features</p>
+      <p><a href="/acrobat">Acrobat</a></p>
+      <p>PDF workflows<br>Badge (new-features-dark): New features</p>
       <p><a href="/premiere">Premiere</a></p>
       <p>Video editing</p>
       <p><em><a href="/plans">View plans</a></em></p>
     </div></div>`;
     const { parsed, container } = render(source);
     expect(parsed.card.links.map(link => link.badge?.variant))
-      .to.deep.equal(['promo', 'new-features', undefined]);
+      .to.deep.equal(['promo', 'new-features', 'new-features-dark', undefined]);
     expect(parsed.card.links[1].description).to.equal('Vector graphics');
     expect(container.querySelector('.feds-new-features-badge').textContent).to.equal('New features');
+    expect(container.querySelector('.feds-new-features-dark-badge').textContent).to.equal('New features');
     expect(parsed.card.footerCTA.text).to.equal('View plans');
-    expect(container.querySelectorAll('a')).to.have.lengthOf(4);
+    expect(container.querySelectorAll('a')).to.have.lengthOf(5);
   });
 
   it('keeps commerce descriptions intact when a separate plain-text badge follows them', async () => {
@@ -335,9 +474,13 @@ describe('LinksCard promo badge', () => {
 describe('LinksCard promo badge layout', () => {
   const stylesheet = new URL('../../../src/styles/styles.css', import.meta.url).href;
   let frame;
-  afterEach(() => frame?.remove());
+  let disconnect;
+  afterEach(() => {
+    disconnect?.();
+    frame?.remove();
+  });
 
-  for (const variant of ['promo', 'new-features']) {
+  for (const variant of ['promo', 'new-features', 'new-features-dark']) {
     for (const hasDescription of [false, true]) {
       it(`gives ${variant} rows a subtle background without bolding a description-free link (${hasDescription ? 'with' : 'without'} description)`, async () => {
         const source = build(
@@ -358,6 +501,13 @@ describe('LinksCard promo badge layout', () => {
         const title = badgedRow.querySelector('.links-card-links__item-content').firstElementChild;
         const style = element => frame.contentWindow.getComputedStyle(element);
         expect(style(badgedRow).backgroundColor).to.equal('rgb(248, 248, 248)');
+        if (variant === 'new-features-dark') {
+          const badgeStyle = style(badgedRow.querySelector('.feds-badge'));
+          expect(badgeStyle.backgroundColor).to.equal('rgb(0, 0, 0)');
+          expect(badgeStyle.color).to.equal('rgb(255, 255, 255)');
+          expect(badgeStyle.borderTopColor).to.equal('rgb(0, 0, 0)');
+          expect(badgeStyle.borderTopWidth).to.equal('1px');
+        }
         expect(style(plainRow).backgroundColor).to.equal('rgba(0, 0, 0, 0)');
         const rowRect = badgedRow.getBoundingClientRect();
         const linkRect = badgedRow.querySelector('a').getBoundingClientRect();
@@ -400,6 +550,7 @@ describe('LinksCard promo badge layout', () => {
           document.body.append(frame);
           await loaded;
           const doc = frame.contentDocument;
+          disconnect = initBadgeWrapping(doc.body);
           const badge = doc.querySelector('.feds-badge');
           const anchor = badge.closest('a');
           const content = anchor.querySelector('.links-card-links__item-content');
@@ -408,6 +559,11 @@ describe('LinksCard promo badge layout', () => {
           const regularLink = doc.querySelector('.links-card-links > li:nth-child(2) > a');
           const regularRect = regularLink.getBoundingClientRect();
           const style = frame.contentWindow.getComputedStyle(badge);
+          const text = badge.querySelector('.feds-badge__text');
+          const isWrapped = text.getBoundingClientRect().height
+            > parseFloat(style.lineHeight) + 1;
+          expect(style.paddingTop).to.equal(isWrapped ? '8px' : '0px');
+          expect(style.paddingBottom).to.equal(isWrapped ? '8px' : '0px');
           expect(badgeRect.width).to.be.greaterThan(0);
           expect(badgeRect.height).to.be.at.least(24);
           if (text === 'Save 50%') expect(badgeRect.height).to.equal(24);
@@ -429,6 +585,7 @@ describe('LinksCard promo badge layout', () => {
           anchor.focus();
           expect(frame.contentWindow.getComputedStyle(badge).backgroundColor)
             .to.equal(isWhite ? 'rgb(255, 255, 255)' : 'rgb(245, 199, 0)');
+          disconnect();
           frame.remove();
         }
       }

@@ -103,16 +103,22 @@ cell empty. No changes to the parent localnav block or link URLs are needed.
 
 Existing single-cell Links Cards do not need to be split into product rows.
 In a `Links Card (promo)` or `Links Card (new-features)` block, put a
-link-free `Badge: Save 50%` or `Badge: New features` paragraph immediately
+`Badge: Save 50%` or `Badge: New features` paragraph immediately
 after a product's description. Alternatively, end the description paragraph
-with a line break followed by that marker. Only the marked badge is extracted;
-other text paragraphs and unmarked line breaks keep their existing behavior.
+with a line break followed by a plain-text marker. Only the marked badge is
+extracted; other text paragraphs and unmarked line breaks keep their existing
+behavior.
 
 To select the variant per entry without changing the block name, use
 `Badge (promo): Save 50%` or `Badge (new-features): New features`.
 Plain `Badge:` text in an unmarked Links Card is not treated as metadata.
-The badge line cannot contain links; M@S/OST badge fields still use the
-badge-column format. A product can have only one badge.
+A standalone badge paragraph can include M@S inline field or OST links,
+with optional plain text around them. Every link in that paragraph must be
+a supported commerce field; the `Badge:` marker itself must stay outside
+the link. This also works immediately after a product with no description.
+Commerce markers embedded after `<br>` inside a description are not
+supported; use a separate paragraph or the badge-column format instead.
+A product can have only one badge.
 Multiple consecutive badge markers for the same product report an authoring
 error and render no badge; the product description is retained without the
 badge metadata.
@@ -126,13 +132,38 @@ badge metadata.
 <p>Vector graphics and illustration.<br>Badge (new-features): New features</p>
 ```
 
+For a commerce-driven badge, replace `COMMERCE_FIELD_URL` below with the
+actual inline M@S field or OST URL:
+
+```html
+<p><a href="/products/photoshop.html">Photoshop</a></p>
+<p>Individual offer. Terms apply.</p>
+<p>Badge (promo): <a href="COMMERCE_FIELD_URL">Offer badge</a></p>
+```
+
 For the white "New features" badge, use `Product Card (new-features)` or
 `Links Card (new-features)` with the same badge cells as above. These emit
 `feds-new-features-badge`; yellow Save badges emit `feds-promo-badge`.
 The white variant has a 24px single-line height, 8px horizontal padding,
 a 4.5px radius, a 1px black/8% border, and the subtle-content text token.
-Long localized labels can wrap without clipping. Badge style is explicit
-and never inferred from the localized text.
+Long localized labels can wrap without clipping. Wrapped labels receive
+8px top/bottom padding; single-line badges keep their 24px height.
+Wrapping is detected automatically when menus become visible, resize, or
+commerce content changes. Badge style is explicit and never inferred from
+the localized text.
+Badges containing only commerce fields stay invisible, with layout space
+reserved, until non-empty content resolves. Empty or failed fields leave the
+badge hidden. Static labels and labels mixing static text with fields keep
+their existing display behavior.
+
+For the black background and white text treatment, use
+`Product Card (new-features-dark)` or `Links Card (new-features-dark)`.
+This emits `feds-new-features-dark-badge` and keeps the white variant's
+typography, sizing and wrapping, including a 1px border colored black.
+In a single-cell Links Card, use
+`Badge (new-features-dark): New features`; in an opted-in table, use
+`new-features-dark` in the optional per-row variant column. This treatment
+is explicitly authored, not automatically selected based on other badges.
 
 To mix yellow and white badges in one Links Card, add an optional third
 column containing `promo` or `new-features` for each product row. A blank

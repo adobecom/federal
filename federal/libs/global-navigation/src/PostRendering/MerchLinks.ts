@@ -89,6 +89,56 @@ const preserveFederalLinkClasses = (
   });
 };
 
+type BadgeCommerceState = {
+  resolve: (link: HTMLAnchorElement) => void;
+  fail: () => void;
+};
+
+const watchCommerceBadge = (
+  badge: HTMLElement,
+  links: HTMLAnchorElement[],
+): BadgeCommerceState => {
+  const waiting = new Set(links);
+  const readyFields = new WeakSet<Element>();
+  let failed = false;
+  const cleanup = (): void => {
+    observer.disconnect();
+    badge.removeEventListener('mas:ready', onReady);
+    badge.removeEventListener('aem:error', fail);
+  };
+  const update = (): void => {
+    if (failed || waiting.size > 0) return;
+    if (links.some((link) => badge.contains(link))) return;
+    const fields = [...badge.querySelectorAll('mas-field')];
+    if (fields.some((field) => !readyFields.has(field))) return;
+    if ((badge.textContent ?? '').trim() === '') return;
+    badge.removeAttribute('data-feds-badge-pending');
+    cleanup();
+  };
+  function onReady(event: Event): void {
+    if (!(event.target instanceof Element)) return;
+    readyFields.add(event.target.closest('mas-field') ?? event.target);
+    queueMicrotask(update);
+  }
+  function fail(): void {
+    failed = true;
+    cleanup();
+  }
+  const observer = new MutationObserver(update);
+  observer.observe(badge, {
+    childList: true, subtree: true, characterData: true,
+  });
+  badge.addEventListener('mas:ready', onReady);
+  badge.addEventListener('aem:error', fail);
+  return {
+    resolve: (link): void => {
+      waiting.delete(link);
+      update();
+    },
+    fail,
+  };
+};
+
 /** Resolve top-level MAS fields in their authored paragraph context. */
 const decorateTopLevelMasField = async (
   link: HTMLAnchorElement,
@@ -334,6 +384,17 @@ export const initMerchLinks = async (
   });
 
   const merchLinks = mountpoint.querySelectorAll<HTMLAnchorElement>('a.merch');
+  const badgeStates = new Map<HTMLAnchorElement, BadgeCommerceState>();
+  mountpoint.querySelectorAll<HTMLElement>('.feds-badge[data-feds-badge-pending]')
+    .forEach((badge) => {
+      const links = [...badge.querySelectorAll<HTMLAnchorElement>('a.merch')];
+      if (links.length === 0) return;
+      const state = watchCommerceBadge(badge, links);
+      links.forEach((link) => badgeStates.set(link, state));
+    });
+  const failBadges = (): void => {
+    badgeStates.forEach((state) => state.fail());
+  };
   // Match C1 by resolving every top-level MAS field in authored context.
   const stagedMasFieldLinks = [...merchLinks]
     .filter((link) =>
@@ -359,6 +420,7 @@ export const initMerchLinks = async (
     const base = needsBase ? getMiloConfig().base : '';
 
     if (needsBase && base === '') {
+      failBadges();
       removeFailedMerchItems(mountpoint, stagedMasFieldLinks);
       errors.add(
         new RecoverableError(
@@ -373,10 +435,12 @@ export const initMerchLinks = async (
       const decorateMerchLink = injectedDecorators.merch
         ?? (await import(`${base}/blocks/merch/merch.js`) as MerchModule).default;
       if (decorateMerchLink === undefined) {
+        failBadges();
         removeFailedMerchItems(mountpoint, stagedMasFieldLinks);
         errors.add(new RecoverableError('decorateMerchLink not found in merch module'));
       } else {
         merchLinks.forEach((link) => {
+          const badgeState = badgeStates.get(link);
           let merchLinkDecorationTask: Promise<void>;
           try {
             merchLinkDecorationTask = stagedMasFieldLinks.includes(link)
@@ -385,7 +449,12 @@ export const initMerchLinks = async (
           } catch (error) {
             merchLinkDecorationTask = Promise.reject(error);
           }
+          if (badgeState !== undefined) {
+            merchLinkDecorationTask = merchLinkDecorationTask
+              .then(() => badgeState.resolve(link));
+          }
           tasks.push(merchLinkDecorationTask.catch((error) => {
+            badgeState?.fail();
             removeFailedMerchItems(mountpoint, [link]);
             lanaLog(`Failed to decorate merch link: ${String(error)}`);
           }));
@@ -398,6 +467,7 @@ export const initMerchLinks = async (
       await decorateMasCards(masLinks, injectedDecorators, base, errors, tasks);
     }
   } catch (error) {
+    failBadges();
     removeFailedMerchItems(mountpoint, stagedMasFieldLinks);
     errors.add(new RecoverableError(`Error initializing merch links: ${error}`));
   } finally {

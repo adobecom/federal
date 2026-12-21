@@ -1,8 +1,10 @@
 import { expect } from '@esm-bundle/chai';
 import { initMerchLinks } from '../../src/PostRendering/MerchLinks';
+import { variantBadge } from '../../src/Components/Badge/Render';
 import {
   setMerchDecorators,
   setMiloConfig,
+  setSanitizedHTML,
 } from '../../src/Utils/Utils';
 
 const MAS_FIELD =
@@ -624,5 +626,151 @@ describe('initMerchLinks — commerce link routing', () => {
     } finally {
       mountpoint.remove();
     }
+  });
+});
+
+describe('commerce-only badge visibility', () => {
+  let mountpoint;
+  const field = href =>
+    `<span class="feds-commerce-placeholder" data-commerce-href="${href}">Offer value</span>`;
+  const renderBadge = (content = field(MAS_FIELD)) => {
+    mountpoint = document.createElement('div');
+    setSanitizedHTML(mountpoint,
+      `<div class="feds-popup"><article class="links-card"><a href="/product">Product ${variantBadge(content, 'promo')}</a></article></div>`);
+    document.body.append(mountpoint);
+    return mountpoint.querySelector('.feds-badge');
+  };
+  const replaceField = (link, text) => {
+    const value = document.createElement('span');
+    value.textContent = text;
+    link.replaceWith(value);
+    return value;
+  };
+  const flush = () => new Promise(resolve => setTimeout(resolve, 0));
+  afterEach(() => {
+    setMerchDecorators({});
+    mountpoint?.remove();
+  });
+
+  it('hides the authored placeholder until asynchronous decoration produces a value', async () => {
+    const badge = renderBadge();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(true);
+    let finish;
+    setMerchDecorators({
+      merch: link => new Promise(resolve => {
+        finish = () => resolve(replaceField(link, 'Save 50%'));
+      }),
+    });
+    await initMerchLinks(mountpoint);
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(true);
+    finish();
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(false);
+    expect(badge.textContent).to.equal('Save 50%');
+  });
+
+  it('waits for mas:ready even when the decorator returns a nonempty intermediate field', async () => {
+    const badge = renderBadge();
+    let masField;
+    setMerchDecorators({
+      merch: link => {
+        masField = document.createElement('mas-field');
+        masField.textContent = 'Intermediate authored content';
+        link.replaceWith(masField);
+        return masField;
+      },
+    });
+    await initMerchLinks(mountpoint);
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(true);
+    masField.textContent = 'Save 50%';
+    masField.dispatchEvent(new CustomEvent('mas:ready', { bubbles: true }));
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(false);
+    expect(badge.textContent).to.equal('Save 50%');
+  });
+
+  for (const result of ['empty', 'throw', 'reject']) {
+    it(`keeps the badge hidden after an ${result} result without removing its product`, async () => {
+      const badge = renderBadge(field(OST));
+      setMerchDecorators({
+        merch: (link) => {
+          if (result === 'throw') throw new Error('test decoration failure');
+          if (result === 'reject') return Promise.reject(new Error('test decoration failure'));
+          return replaceField(link, ' ');
+        },
+      });
+      await initMerchLinks(mountpoint);
+      await flush();
+      expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(true);
+      expect(mountpoint.querySelector('a[href="/product"]')).not.to.equal(null);
+    });
+  }
+
+  it('waits for all commerce fields before revealing a composed badge', async () => {
+    const badge = renderBadge(`${field(MAS_FIELD)} ${field(OST)}`);
+    const finish = [];
+    setMerchDecorators({
+      merch: link => new Promise(resolve => {
+        finish.push(() => resolve(replaceField(link, '50%')));
+      }),
+    });
+    await initMerchLinks(mountpoint);
+    finish[0]();
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(true);
+    finish[1]();
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(false);
+    expect(badge.textContent).to.equal('50% 50%');
+  });
+
+  it('reveals an initially empty result when its value arrives later', async () => {
+    const badge = renderBadge();
+    let value;
+    setMerchDecorators({
+      merch: (link) => {
+        value = replaceField(link, '');
+        return value;
+      },
+    });
+    await initMerchLinks(mountpoint);
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(true);
+    value.textContent = 'Save 50%';
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(false);
+  });
+
+  it('does not reveal a failed MAS field when a sibling field later succeeds', async () => {
+    const badge = renderBadge(`${field(MAS_FIELD)} ${field(OST)}`);
+    let masField;
+    let finish;
+    setMerchDecorators({
+      merch: (link) => {
+        if (link.href === MAS_FIELD) {
+          masField = document.createElement('mas-field');
+          link.replaceWith(masField);
+          return masField;
+        }
+        return new Promise(resolve => {
+          finish = () => resolve(replaceField(link, 'Save 50%'));
+        });
+      },
+    });
+    await initMerchLinks(mountpoint);
+    masField.dispatchEvent(new CustomEvent('aem:error', { bubbles: true }));
+    finish();
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(true);
+  });
+
+  it('does not hide static copy around an unresolved commerce field', async () => {
+    const badge = renderBadge(`Save ${field(MAS_FIELD)}`);
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(false);
+    setMerchDecorators({ merch: () => undefined });
+    await initMerchLinks(mountpoint);
+    await flush();
+    expect(badge.hasAttribute('data-feds-badge-pending')).to.equal(false);
   });
 });
