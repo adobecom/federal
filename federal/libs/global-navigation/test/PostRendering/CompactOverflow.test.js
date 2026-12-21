@@ -79,6 +79,7 @@ describe('compact initialization (MWPW-210874)', () => {
   let resolveFonts;
   let desktop;
   let stylesheet;
+  let observe;
 
   before(async () => {
     stylesheet = document.createElement('link');
@@ -96,9 +97,10 @@ describe('compact initialization (MWPW-210874)', () => {
   beforeEach(() => {
     desktop = true;
     sinon.stub(isDesktop, 'matches').get(() => desktop);
+    observe = sinon.spy();
     sinon.stub(window, 'ResizeObserver').callsFake(function Observer(callback) {
       resize = callback;
-      this.observe = () => {};
+      this.observe = observe;
     });
     fonts = new EventTarget();
     fonts.ready = new Promise((resolve) => { resolveFonts = resolve; });
@@ -133,6 +135,66 @@ describe('compact initialization (MWPW-210874)', () => {
     initCompactOverflow(header);
     expect(header.classList.contains('is-compact')).to.equal(false);
   });
+
+  it('counts both Brand Concierge and legacy profile before desktop controls overlap', () => {
+    itemWidth = 750;
+    header.querySelector('nav').insertAdjacentHTML('beforeend', `
+      <div class="feds-bc-wrapper" style="width: 240px"></div>
+      <div class="feds-profile-new" style="width: 100px"></div>
+    `);
+
+    initCompactOverflow(header);
+    expect(header.classList.contains('is-compact')).to.equal(true);
+
+    headerWidth = 1130;
+    resize();
+    expect(header.classList.contains('is-compact')).to.equal(false);
+  });
+
+  it('reevaluates when either Brand Concierge or profile loads or resizes', () => {
+    itemWidth = 750;
+    header.querySelector('nav').insertAdjacentHTML('beforeend', `
+      <div class="feds-bc-wrapper" style="width: 0"></div>
+      <div class="feds-profile-new" style="width: 0"></div>
+    `);
+    const concierge = header.querySelector('.feds-bc-wrapper');
+    const profile = header.querySelector('.feds-profile-new');
+    initCompactOverflow(header);
+    expect(header.classList.contains('is-compact')).to.equal(false);
+    expect(observe.calledWith(concierge)).to.equal(true);
+    expect(observe.calledWith(profile)).to.equal(true);
+
+    concierge.style.width = '240px';
+    resize();
+    expect(header.classList.contains('is-compact')).to.equal(false);
+
+    profile.style.width = '100px';
+    resize();
+    expect(header.classList.contains('is-compact')).to.equal(true);
+
+    concierge.style.width = '40px';
+    resize();
+    expect(header.classList.contains('is-compact')).to.equal(false);
+  });
+
+  for (const mobile of [false, true]) {
+    it(`counts Concierge and profile when hiding colliding toolbar CTAs (${mobile ? 'mobile' : 'desktop reflow'})`, () => {
+      desktop = !mobile;
+      const nav = header.querySelector('nav');
+      Object.defineProperty(nav, 'clientWidth', { get: () => headerWidth });
+      nav.insertAdjacentHTML('beforeend', `
+        <div class="feds-bc-wrapper" style="width: 400px"></div>
+        <div class="feds-pinned-cta" style="width: 500px"></div>
+        <div class="feds-profile-new" style="width: 200px"></div>
+      `);
+      initCompactOverflow(header);
+      expect(header.classList.contains('feds-cta-overflow')).to.equal(true);
+
+      headerWidth = 1132;
+      resize();
+      expect(header.classList.contains('feds-cta-overflow')).to.equal(false);
+    });
+  }
 
   it('does not force compact state on native mobile', () => {
     desktop = false;
